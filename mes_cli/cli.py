@@ -53,6 +53,7 @@ INIT_EXCLUDED_EXACT = {
     "test-plan.json",
     "pyproject.toml",
     "requirements-dev.txt",
+    "install.bat",
     "install.ps1",
     "install.sh",
     ".gitignore",

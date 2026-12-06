@@ -16,22 +16,29 @@ MES unifies:
 
 ## Installation
 
-### Option 1: Install as a Python CLI (`pipx` or `pip`)
+### Option 1: One-Line Remote Install from GitHub (`pipx` / PowerShell / Bash)
 ```bash
-pipx install .
-# or editable development install:
-pip install -e .
+# CLI only via pipx (Python 3.10+, zero third-party runtime dependencies)
+pipx install "git+https://github.com/mazin103/mazin-mes.git"
 ```
-Exposes global commands: `mes`, `mazin-mes` (non-conflicting alias), `mes-init`, and `mes-validate` (Python 3.10+, zero third-party runtime dependencies).
+```powershell
+# Windows (PowerShell one-liner: downloads, extracts to ~\.local\share\mes-src, installs CLI + Antigravity plugin)
+$d="$env:USERPROFILE\.local\share\mes-src"; $z="$env:TEMP\mes.zip"; Invoke-WebRequest "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.zip" -OutFile $z; Remove-Item $d -Recurse -Force -EA 0; Expand-Archive $z "$env:TEMP\mes_x" -Force; Move-Item (Get-ChildItem "$env:TEMP\mes_x" | Select-Object -First 1).FullName $d; & "$d\install.ps1"
+```
+```bash
+# macOS / Linux (one-liner: downloads, extracts to ~/.local/share/mes-src, installs CLI + Antigravity plugin)
+mkdir -p "$HOME/.local/share" && curl -fsSL "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.tar.gz" | tar -xz -C "$HOME/.local/share" && mv "$HOME/.local/share/"*-main "$HOME/.local/share/mes-src" 2>/dev/null || true && bash "$HOME/.local/share/mes-src/install.sh"
+```
 
-### Option 2: Run directly from a clone
+### Option 2: Double-Click / Local Bundle Install (Windows / macOS / Linux)
+- **Windows (Double-Click One-Click):** Extract the ZIP and double-click **`install.bat`** (or run `.\install.ps1` in PowerShell).
+- **macOS / Linux:** `bash install.sh`
+- **Local Python (`pipx` / `pip`):** `pipx install .` or `pip install -e .` (exposes `mes`, `mazin-mes`, `mes-init`, `mes-validate`).
+
+### Option 3: Run directly from a clone
 ```bash
 python scripts/mes.py --help
 ```
-
-### Option 3: Install Antigravity Plugin + Global CLI (Windows / macOS / Linux)
-- **Windows PowerShell:** `.\install.ps1`
-- **macOS / Linux:** `bash install.sh`
 
 ---
 

@@ -9,17 +9,24 @@
 ---
 
 ## التثبيت والتشغيل السريع
-### 1) عبر Python (`pipx` / `pip`)
+### ١) التثبيت بضغطة واحدة / سطر واحد من GitHub
 ```bash
-pipx install .
-# أو للتطوير المحلي:
-pip install -e .
+# تثبيت أداة CLI مباشرة عبر pipx (Python 3.10+ دون اعتماديات خارجية)
+pipx install "git+https://github.com/mazin103/mazin-mes.git"
 ```
-يوفّر أوامر النظام مباشرةً: `mes`، `mazin-mes` (اسم بديل غير متعارض)، `mes-init`، `mes-validate`.
+```powershell
+# Windows (سطر واحد يحمّل الحزمة ويفكها ويثبّت الأوامر العالمية + إضافة Antigravity)
+$d="$env:USERPROFILE\.local\share\mes-src"; $z="$env:TEMP\mes.zip"; Invoke-WebRequest "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.zip" -OutFile $z; Remove-Item $d -Recurse -Force -EA 0; Expand-Archive $z "$env:TEMP\mes_x" -Force; Move-Item (Get-ChildItem "$env:TEMP\mes_x" | Select-Object -First 1).FullName $d; & "$d\install.ps1"
+```
+```bash
+# macOS / Linux (سطر واحد للتحميل والتثبيت الكامل)
+mkdir -p "$HOME/.local/share" && curl -fsSL "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.tar.gz" | tar -xz -C "$HOME/.local/share" && mv "$HOME/.local/share/"*-main "$HOME/.local/share/mes-src" 2>/dev/null || true && bash "$HOME/.local/share/mes-src/install.sh"
+```
 
-### 2) عبر مثبّت الإضافة والنظام المرفق
-- **Windows PowerShell:** `.\install.ps1`
+### ٢) التثبيت بالنقر المزدوج أو من المجلد المحلي (CLI + إضافة Antigravity)
+- **Windows (نقر مزدوج مباشر):** بعد فك الضغط انقر نقراً مزدوجاً على **`install.bat`** (أو شغّل `.\install.ps1` في PowerShell).
 - **macOS / Linux:** `bash install.sh`
+- **عبر Python محلياً:** `pipx install .` أو `pip install -e .` (يوفّر `mes`، `mazin-mes`، `mes-init`، `mes-validate`).
 
 ### 3) الاستخدام خلال 30 ثانية
 ```bash

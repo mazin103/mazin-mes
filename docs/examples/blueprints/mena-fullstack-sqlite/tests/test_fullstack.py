@@ -36,7 +36,9 @@ class FullstackTests(unittest.TestCase):
             t.start()
             try:
                 base = f"http://127.0.0.1:{srv.server_port}"
-                html_text = urllib.request.urlopen(base + "/", timeout=5).read().decode("utf-8")
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open(base + "/", timeout=5) as r0:
+                    html_text = r0.read().decode("utf-8")
                 self.assertIn('dir="rtl"', html_text)
                 req = urllib.request.Request(
                     base + "/api/tickets",
@@ -44,9 +46,10 @@ class FullstackTests(unittest.TestCase):
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=5) as resp:
+                with opener.open(req, timeout=5) as resp:
                     self.assertEqual(resp.status, 201)
-                data = json.loads(urllib.request.urlopen(base + "/api/tickets", timeout=5).read().decode("utf-8"))
+                with opener.open(base + "/api/tickets", timeout=5) as r1:
+                    data = json.loads(r1.read().decode("utf-8"))
                 self.assertEqual(data["tickets"][0]["title"], "RTL Check")
             finally:
                 srv.shutdown()

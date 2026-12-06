@@ -23,7 +23,7 @@ if [[ "$TARGET" == "$SRC" ]]; then echo "المصدر والهدف متطابق�
 copied=0; skipped=0
 while IFS= read -r -d '' f; do
   rel="${f#"$SRC"/}"
-  case "$rel" in docs/examples/*|docs/assets/*|docs/specs/*|docs/SRS.md|docs/ARCHITECTURE.md|docs/DISCOVERY.md|docs/business-model.json|docs/contracts-index.json|docs/STRUCTURE_MAP.md|docs/SYSTEM_GUIDE.md|docs/GLOSSARY.md|docs/handover-manifest.json|docs/COMMERCIAL_HANDOVER.md|docs/USER_GUIDE.md|docs/SPEC_ARCHIVE.md|docs/MES_TEST_RESULTS.md|test-plan.json|LICENSE|LICENSE_NOTE.md|README.ar.md|CONTRIBUTING.md|SECURITY.md|MES_V1_ANALYSIS.md|docs/MES_V1_ANALYSIS.md|docs/MES_V3_ARCHITECTURE.md|docs/MES_V3_2_SPEC.md|docs/MES_V3_3_SPEC.md|pyproject.toml|requirements-dev.txt|install.ps1|install.sh|.gitignore|.mes-artifacts/*|mes-artifacts/*|.mes-venv/*|tests/*|mes_cli/*|antigravity-plugin/*|cli-wrappers/*|locales/*|skills/*|starter/*) continue;; esac
+  case "$rel" in docs/examples/*|docs/assets/*|docs/specs/*|docs/SRS.md|docs/ARCHITECTURE.md|docs/DISCOVERY.md|docs/business-model.json|docs/contracts-index.json|docs/STRUCTURE_MAP.md|docs/SYSTEM_GUIDE.md|docs/GLOSSARY.md|docs/handover-manifest.json|docs/COMMERCIAL_HANDOVER.md|docs/USER_GUIDE.md|docs/SPEC_ARCHIVE.md|docs/MES_TEST_RESULTS.md|test-plan.json|LICENSE|LICENSE_NOTE.md|README.ar.md|CONTRIBUTING.md|SECURITY.md|MES_V1_ANALYSIS.md|docs/MES_V1_ANALYSIS.md|docs/MES_V3_ARCHITECTURE.md|docs/MES_V3_2_SPEC.md|docs/MES_V3_3_SPEC.md|pyproject.toml|requirements-dev.txt|install.bat|install.ps1|install.sh|.gitignore|.mes-artifacts/*|mes-artifacts/*|.mes-venv/*|tests/*|mes_cli/*|antigravity-plugin/*|cli-wrappers/*|locales/*|skills/*|starter/*) continue;; esac
   src_file="$f"
   if [[ "$LANG_CHOICE" == "en" && -f "$SRC/locales/en/$rel" ]]; then
     src_file="$SRC/locales/en/$rel"

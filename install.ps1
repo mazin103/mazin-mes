@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs Mazin Engineering Standard (MES) v3.4 CLI wrappers, MES_HOME, and Antigravity plugin on Windows.
+    Installs Mazin Engineering Standard (MES) v3.6 CLI wrappers, MES_HOME, and Antigravity plugin on Windows.
 #>
 $ErrorActionPreference = 'Stop'
 
