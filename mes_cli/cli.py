@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mazin Mohamed
 # SPDX-License-Identifier: MIT
-"""MES v3.2 — Unified Mazin Engineering Standard & Workbench CLI."""
+"""MES v3.6.0 — Unified Mazin Engineering Standard & Workbench CLI."""
 from __future__ import annotations
 
 import argparse

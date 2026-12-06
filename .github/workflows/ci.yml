@@ -34,7 +34,10 @@ jobs:
       - name: Surface failing tests
         if: failure()
         shell: bash
-        run: grep -E '^(FAIL|ERROR): ' test-output.log | while IFS= read -r line; do echo "::error::$line"; done
+        run: |
+          grep -E '^(FAIL|ERROR): ' test-output.log | while IFS= read -r line; do
+            echo "::error::$line"
+          done
       - name: Build and install wheel package
         run: |
           python -m pip install --upgrade build
