@@ -1,0 +1,12 @@
+{
+  "schema": "mes-handover-manifest/v1",
+  "user_guide_path": "docs/USER_GUIDE.md",
+  "repo_and_env_guide": "README.md",
+  "license": "MIT",
+  "license_inventory": ["Python-stdlib-PSF", "MIT"],
+  "support_contact": "GitHub Issues (repository tracker)",
+  "analytics": {
+    "metrics": ["pypi-downloads", "gate-verify-pass-rate", "context-token-reduction"],
+    "privacy_reviewed": true
+  }
+}

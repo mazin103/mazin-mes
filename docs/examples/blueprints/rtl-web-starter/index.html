@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MES RTL Web Starter</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 48rem; margin: 2rem auto; padding-inline: 1rem; color: #111827; background: #ffffff; }
+    .card { border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 1.25rem; margin-block-start: 1rem; }
+    button { padding: 0.6rem 1rem; border-radius: 0.4rem; border: 1px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-weight: 600; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>نظام متوافق مع <bdi>MES v3.3</bdi></h1>
+    <button type="button" id="toggle-dir" aria-label="تبديل اتجاه الواجهة">RTL / LTR</button>
+    <section class="card" aria-live="polite">
+      <p>رقم المرجع: <bdi dir="ltr">INV-2026-0042</bdi> — الحالة: مكتمل.</p>
+    </section>
+  </main>
+  <script>
+    document.getElementById('toggle-dir').addEventListener('click', () => {
+      const root = document.documentElement;
+      const isRtl = root.dir === 'rtl';
+      root.dir = isRtl ? 'ltr' : 'rtl';
+      root.lang = isRtl ? 'en' : 'ar';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "schema": "mes-contracts-index/v1",
+  "standalone": false,
+  "versioning_policy": "SemVer 2.0.0",
+  "deprecation_notice_days": 90,
+  "error_format": "RFC9457",
+  "integrations": [
+    {
+      "name": "TODO",
+      "direction": "outbound",
+      "protocol": "HTTPS/JSON",
+      "timeout_ms": 5000,
+      "retry_policy": "exponential-backoff-max-3",
+      "idempotent": true
+    }
+  ]
+}

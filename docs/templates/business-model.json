@@ -1,0 +1,14 @@
+{
+  "schema": "mes-business-model/v1",
+  "mode": "commercial",
+  "segments": ["TODO"],
+  "value_proposition": "TODO",
+  "channels": ["TODO"],
+  "pricing_tier_or_model": "TODO",
+  "revenue_or_value": ["TODO"],
+  "cost_drivers": ["TODO"],
+  "estimation": {
+    "total_effort_hours": 0,
+    "target_weeks": 0
+  }
+}

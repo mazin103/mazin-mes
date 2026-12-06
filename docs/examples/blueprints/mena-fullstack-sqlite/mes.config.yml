@@ -1,0 +1,8 @@
+mes_version: 3.4.0
+project_name: MENA Full-Stack SQLite Blueprint
+profile: lite
+current_gate: G8
+project_mode: new
+has_ai_components: false
+handles_personal_data: true
+primary_language: bilingual

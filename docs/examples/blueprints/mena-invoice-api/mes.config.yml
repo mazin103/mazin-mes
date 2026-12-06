@@ -1,0 +1,8 @@
+mes_version: 3.3.0
+project_name: MENA Invoice API Blueprint
+profile: lite
+current_gate: G6
+project_mode: new
+has_ai_components: false
+handles_personal_data: true
+primary_language: en

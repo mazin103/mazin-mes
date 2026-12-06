@@ -1,0 +1,16 @@
+# MES — إعداد المشروع. يقرؤه الوكيل وسكربت التحقق scripts/mes_validate.py
+# القيم المسموحة موضحة في التعليقات.
+mes_version: 3.6.0
+project_name: TODO
+# profile: lite | standard | critical  (انظر standard/01-PROFILES.md)
+profile: standard
+# current_gate: G1..G10 — آخر بوابة تم اجتيازها بدليل (أو G0 إن لم تُجتز أي بوابة)
+current_gate: none
+# project_mode: new | existing | feature | bugfix | refactor | audit
+project_mode: new
+# has_ai_components: true | false — يفعّل فحوص standard/08 وقوالب AI
+has_ai_components: false
+# handles_personal_data: true | false — يفعّل فحوص الخصوصية
+handles_personal_data: false
+# primary_language: ar | en | bilingual
+primary_language: ar

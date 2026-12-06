@@ -1,0 +1,25 @@
+{
+  "schema": "mes-contracts-index/v1",
+  "standalone": false,
+  "versioning_policy": "SemVer 2.0.0",
+  "deprecation_notice_days": 90,
+  "error_format": "RFC9457-compatible structured RuntimeError / JSON diagnostics",
+  "integrations": [
+    {
+      "name": "Gemini / OpenAI / DeepSeek / Anthropic HTTP APIs",
+      "direction": "outbound",
+      "protocol": "HTTPS/JSON (stdlib urllib)",
+      "timeout_ms": 120000,
+      "retry_policy": "exponential-backoff-with-429-delay-cap-45s",
+      "idempotent": false
+    },
+    {
+      "name": "External MCP Servers",
+      "direction": "bidirectional",
+      "protocol": "JSON-RPC 2.0 over stdio",
+      "timeout_ms": 30000,
+      "retry_policy": "fail-fast-with-clean-termination",
+      "idempotent": false
+    }
+  ]
+}

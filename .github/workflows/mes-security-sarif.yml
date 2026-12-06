@@ -1,0 +1,26 @@
+name: MES Security SARIF
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  sarif-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run MES audit and generate SARIF 2.1.0
+        run: python -X utf8 scripts/mes.py audit . --sarif .mes-artifacts/audit.sarif
+      - name: Upload SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: .mes-artifacts/audit.sarif

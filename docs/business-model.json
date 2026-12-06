@@ -1,0 +1,14 @@
+{
+  "schema": "mes-business-model/v1",
+  "mode": "open-core",
+  "segments": ["Solo Developers", "Software Houses", "MENA Regulated Teams"],
+  "value_proposition": "Zero-dependency bilingual spec-driven engineering workbench with cryptographic gate receipts and bounded AI agent.",
+  "channels": ["GitHub", "PyPI (mazin-mes)", "Open SKILL.md pack", "Antigravity Plugin"],
+  "pricing_tier_or_model": "MIT Core + Open-Core B2B MENA Compliance / Control Plane",
+  "revenue_or_value": ["GitHub Sponsors", "MENA Compliance Packs", "B2B Training & Audits"],
+  "cost_drivers": ["Engineering maintenance", "Live LLM smoke verification"],
+  "estimation": {
+    "total_effort_hours": 120,
+    "target_weeks": 4
+  }
+}

@@ -1,0 +1,8 @@
+mes_version: 3.3.0
+project_name: RTL Web Starter Blueprint
+profile: lite
+current_gate: G2
+project_mode: new
+has_ai_components: false
+handles_personal_data: false
+primary_language: ar

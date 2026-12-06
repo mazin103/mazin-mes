@@ -1,0 +1,21 @@
+# MES — Project configuration. Read by the agent and validation script scripts/mes_validate.py
+# Allowed values are documented in the comments.
+mes_version: 3.6.0
+project_name: TODO
+# profile: lite | standard | critical  (see standard/01-PROFILES.md)
+profile: standard
+# current_gate: none | G0 | G1..G3 | G3b | G4 | G4-UX | G4-UI | G5 | G5b | G5c | G6..G8 | G8b | G9 | G10
+current_gate: none
+# project_mode: new | existing | feature | bugfix | refactor | audit
+project_mode: new
+# has_ai_components: true | false — enables standard/08 checks and AI templates
+has_ai_components: false
+# handles_personal_data: true | false — enables privacy checks
+handles_personal_data: false
+# optional layer flags (default true; set false for CLI-only / headless projects):
+# has_ui: true
+# has_backend: true
+# has_frontend: true
+# has_database: true
+# primary_language: ar | en | bilingual
+primary_language: en

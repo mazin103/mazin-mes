@@ -1,0 +1,19 @@
+{
+  "schema": "mes-design-tokens/v1",
+  "colors": {
+    "pairs": [
+      {"name": "body-text", "fg": "#111827", "bg": "#FFFFFF", "kind": "normal"},
+      {"name": "primary-button", "fg": "#FFFFFF", "bg": "#1D4ED8", "kind": "ui"}
+    ]
+  },
+  "typography": {
+    "body_font_px": 16,
+    "arabic_font_family": "Cairo, Tahoma, sans-serif"
+  },
+  "touch_target_px": 44,
+  "budgets": {
+    "lcp_max_ms": 2500,
+    "inp_max_ms": 200,
+    "cls_max": 0.1
+  }
+}

@@ -1,0 +1,6 @@
+# Optional local quality/security check tools used by `mes agent run --allow-checks`
+pytest>=8,<10
+ruff>=0.6,<1
+mypy>=1.10,<2
+bandit>=1.7,<2
+pip-audit>=2.7,<3

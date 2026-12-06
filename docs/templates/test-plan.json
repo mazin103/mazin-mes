@@ -1,0 +1,55 @@
+{
+  "system_type": "web-app",
+  "roles_count": 2,
+  "agent_capabilities": ["browser", "shell"],
+  "test_command": "python -m unittest discover -s tests",
+  "tests": {
+    "e2e": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "rbac": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/test-results.json",
+      "handoff_note": ""
+    },
+    "smoke": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": ".mes-artifacts/test-run.json",
+      "handoff_note": ""
+    },
+    "regression": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": ".mes-artifacts/test-run.json",
+      "handoff_note": ""
+    },
+    "accessibility": {
+      "status": "applicable",
+      "mode": "manual",
+      "evidence_ref": "",
+      "handoff_note": "تسليم يدوي لفريق الجودة لإجراء فحص قارئ الشاشة العربي (NVDA/VoiceOver) على الشاشات الحرجة."
+    },
+    "cross-browser": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "usability": {
+      "status": "applicable",
+      "mode": "manual",
+      "evidence_ref": "",
+      "handoff_note": "تُستكمل درجة SUS وتقرير العينة يدوياً ضمن docs/ux-metrics.json."
+    },
+    "compatibility": {
+      "status": "not_applicable",
+      "mode": "manual",
+      "reason": "تطبيق ويب يعمل داخل المتصفحات وتُغطى بيئات التشغيل عبر مصفوفة cross-browser."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "mes-handover-manifest/v1",
+  "user_guide_path": "docs/USER_GUIDE.md",
+  "repo_and_env_guide": "README.md",
+  "license": "MIT",
+  "license_inventory": ["Python-stdlib-PSF"],
+  "support_contact": "TODO",
+  "analytics": {
+    "metrics": ["TODO-1", "TODO-2", "TODO-3"],
+    "privacy_reviewed": false
+  }
+}

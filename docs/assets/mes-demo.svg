@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380" role="img" aria-label="MES v3.2 CLI Demo Terminal">
+  <rect width="900" height="380" rx="12" fill="#0f172a"/>
+  <rect x="0" y="0" width="900" height="36" rx="12" fill="#1e293b"/>
+  <circle cx="22" cy="18" r="6" fill="#ef4444"/>
+  <circle cx="42" cy="18" r="6" fill="#f59e0b"/>
+  <circle cx="62" cy="18" r="6" fill="#10b981"/>
+  <text x="450" y="23" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">mes — Mazin Engineering Standard &amp; Workbench v3.2.0</text>
+  <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">
+    <text x="24" y="66" fill="#38bdf8">$ mes init ./my-saas --name "My SaaS" --lang en --auto</text>
+    <text x="24" y="88" fill="#e2e8f0">Scaffolded full English edition (locales/en/), synced agents &amp; built context</text>
+    <text x="24" y="118" fill="#38bdf8">$ mes spec new ./my-saas "OAuth Login" --delta &amp;&amp; mes install-hooks ./my-saas</text>
+    <text x="24" y="140" fill="#a7f3d0">FR-001 synced to SRS + TRACEABILITY_MATRIX • pre-commit secret guard active</text>
+    <text x="24" y="170" fill="#38bdf8">$ mes gate status ./my-saas &amp;&amp; mes gate advance ./my-saas G1</text>
+    <text x="24" y="192" fill="#fde68a">G1..G10 enforced by evidence + strict validation (state-machine gate check)</text>
+    <text x="24" y="222" fill="#38bdf8">$ mes audit ./my-saas --deep --sarif &amp;&amp; mes portfolio ./repos --discover</text>
+    <text x="24" y="244" fill="#e2e8f0">SARIF 2.1.0 for GitHub Security • Multi-repo portfolio-dashboard.html ready</text>
+    <text x="24" y="274" fill="#38bdf8">$ mes agent run ./my-saas --goal "Implement FR-001" --worktree --allow-checks</text>
+    <text x="24" y="296" fill="#a7f3d0">Isolated git worktree • search + git diff • JSON audit log • allowlisted checks</text>
+    <text x="24" y="330" fill="#94a3b8">Bilingual (EN/AR) • MENA Compliance (PDPL/RTL) • Zero runtime dependencies</text>
+    <text x="24" y="352" fill="#64748b">Windows, macOS &amp; Linux • MIT License</text>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+# MES — إعداد المشروع الحقيقي لمستودع Mazin Engineering Standard (MES)
+mes_version: 3.6.0
+project_name: Mazin Engineering Standard (MES)
+profile: standard
+current_gate: G8b
+project_mode: existing
+has_ai_components: true
+handles_personal_data: false
+has_ui: false
+has_backend: false
+has_frontend: false
+has_database: false
+primary_language: bilingual

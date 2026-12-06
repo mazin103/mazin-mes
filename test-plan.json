@@ -1,0 +1,58 @@
+{
+  "system_type": "cli-tool",
+  "roles_count": 1,
+  "agent_capabilities": ["shell"],
+  "test_command": "python -m unittest discover -s tests",
+  "tests": {
+    "smoke": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/MES_TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "regression": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/MES_TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "compatibility": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/MES_TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "realistic-data": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/MES_TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "oat": {
+      "status": "applicable",
+      "mode": "agent",
+      "evidence_ref": "docs/MES_TEST_RESULTS.md",
+      "handoff_note": ""
+    },
+    "e2e": {
+      "status": "not_applicable",
+      "mode": "manual",
+      "reason": "MES is a CLI and documentation standard without a browser UI."
+    },
+    "cross-browser": {
+      "status": "not_applicable",
+      "mode": "manual",
+      "reason": "MES is a headless CLI tool."
+    },
+    "accessibility": {
+      "status": "not_applicable",
+      "mode": "manual",
+      "reason": "MES has no graphical UI."
+    },
+    "usability": {
+      "status": "not_applicable",
+      "mode": "manual",
+      "reason": "GUI SUS testing is outside standard CLI scope."
+    }
+  }
+}

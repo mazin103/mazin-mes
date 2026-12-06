@@ -1,0 +1,383 @@
+{
+  "schema_version": "1.0.0",
+  "note_ar": "مصفوفة انطباق أنواع الاختبار (19 نوعاً) حسب نوع النظام والـProfile وقدرات الوكيل المصرّح بها. التمديد متاح عبر تعريف نوع نظام إضافي هنا.",
+  "note_en": "Applicability matrix for 19 test types by system_type, profile, and declared agent_capabilities. Extendable by adding system_type entries.",
+  "known_capabilities": [
+    "browser",
+    "shell",
+    "network",
+    "device"
+  ],
+  "system_types": {
+    "web-app": {
+      "mandatory_standard": [
+        "e2e",
+        "smoke",
+        "regression",
+        "accessibility",
+        "cross-browser",
+        "usability"
+      ],
+      "conditional_roles_mandatory": [
+        "rbac"
+      ],
+      "mandatory_critical": [
+        "uat",
+        "oat",
+        "performance",
+        "dast",
+        "recovery",
+        "concurrency",
+        "realistic-data"
+      ],
+      "not_applicable": {
+        "compatibility": "تطبيقات الويب تعمل داخل المتصفحات وتُغطى عبر cross-browser بدلاً من مصفوفة إصدارات لغة التشغيل على المضيف."
+      }
+    },
+    "api-service": {
+      "mandatory_standard": [
+        "contract",
+        "integration",
+        "smoke",
+        "regression",
+        "dast"
+      ],
+      "conditional_roles_mandatory": [
+        "rbac"
+      ],
+      "mandatory_critical": [
+        "performance",
+        "concurrency",
+        "recovery",
+        "oat",
+        "realistic-data"
+      ],
+      "not_applicable": {
+        "cross-browser": "خدمة API بلا واجهة متصفح رسومية.",
+        "usability": "خدمة API موجهة لأنظمة أخرى وليست واجهة مستخدم تفاعلية.",
+        "e2e": "تُختبر رحلات الـAPI عبر Integration وContract بدلاً من E2E المتصفح."
+      }
+    },
+    "cli-tool": {
+      "mandatory_standard": [
+        "smoke",
+        "regression",
+        "compatibility"
+      ],
+      "conditional_roles_mandatory": [],
+      "mandatory_critical": [
+        "dast",
+        "oat"
+      ],
+      "not_applicable": {
+        "e2e": "أداة سطر أوامر بلا واجهة متصفح E2E.",
+        "cross-browser": "أداة سطر أوامر لا تعمل داخل متصفح.",
+        "accessibility": "أداة سطر أوامر بلا واجهة رسومية تفاعلية.",
+        "usability": "قياس SUS الرسومي لا ينطبق على أداة سطر أوامر قياسية."
+      }
+    },
+    "mobile-app": {
+      "mandatory_standard": [
+        "e2e",
+        "cross-browser",
+        "accessibility",
+        "smoke",
+        "regression"
+      ],
+      "conditional_roles_mandatory": [
+        "rbac"
+      ],
+      "mandatory_critical": [
+        "uat",
+        "performance",
+        "dast"
+      ],
+      "not_applicable": {
+        "compatibility": "توافق أجهزة الجوال ونظمه يُغطى بمصفوفة الأجهزة/الإصدارات في cross-browser."
+      }
+    },
+    "library": {
+      "mandatory_standard": [
+        "regression",
+        "compatibility",
+        "contract"
+      ],
+      "conditional_roles_mandatory": [],
+      "mandatory_critical": [
+        "dast"
+      ],
+      "not_applicable": {
+        "e2e": "مكتبة برمجية بلا رحلة مستخدم متكاملة عبر متصفح.",
+        "uat": "المكتبة تُدمج في أنظمة أخرى ولا تخضع لمحضر UAT مباشر لمستخدم نهائي.",
+        "cross-browser": "ما لم تكن مكتبة واجهات متخصصة، لا تنطبق مصفوفة المتصفحات التفاعلية.",
+        "accessibility": "مكتبة غير مرئية بلا مكونات واجهة مستخدم.",
+        "usability": "مكتبة برمجية بلا واجهة تفاعلية لمستخدم نهائي."
+      }
+    },
+    "data-pipeline": {
+      "mandatory_standard": [
+        "integration",
+        "migration-backup",
+        "regression"
+      ],
+      "conditional_roles_mandatory": [],
+      "mandatory_critical": [
+        "recovery",
+        "performance",
+        "realistic-data"
+      ],
+      "not_applicable": {
+        "e2e": "خط معالجة بيانات خلفي بلا واجهة متصفح E2E.",
+        "cross-browser": "خط بيانات خلفي بلا متصفح.",
+        "accessibility": "خط بيانات بلا واجهة مستخدم.",
+        "usability": "خط بيانات بلا واجهة تفاعلية لمستخدم نهائي."
+      }
+    }
+  },
+  "test_types": [
+    {
+      "id": "e2e",
+      "name_ar": "End-to-End (E2E) بالمتصفح/الجهاز",
+      "name_en": "End-to-End (E2E)",
+      "capabilities_by_system": {
+        "web-app": [
+          "browser"
+        ],
+        "mobile-app": [
+          "device"
+        ]
+      },
+      "required_capabilities": [
+        "browser"
+      ],
+      "g6_item": "G6-02",
+      "template": "docs/templates/TEST_PLAN.md",
+      "official_ref": "https://www.istqb.org/"
+    },
+    {
+      "id": "rbac",
+      "name_ar": "اختبار الصلاحيات حسب الدور (RBAC)",
+      "name_en": "Role-Based Access Control (RBAC) Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-10",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://owasp.org/www-project-web-security-testing-guide/"
+    },
+    {
+      "id": "realistic-data",
+      "name_ar": "اختبار بسيناريوهات وبيانات واقعية",
+      "name_en": "Realistic Scenarios & Synthetic Data Testing",
+      "required_capabilities": [],
+      "g6_item": "G6-11",
+      "template": "docs/templates/TEST_RESULTS.md",
+      "official_ref": "https://glossary.istqb.org/",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "uat",
+      "name_ar": "اختبار قبول المستخدم (UAT)",
+      "name_en": "User Acceptance Testing (UAT)",
+      "required_capabilities": [],
+      "g6_item": "G6-12",
+      "template": "docs/templates/TEST_RESULTS.md",
+      "official_ref": "https://www.istqb.org/"
+    },
+    {
+      "id": "oat",
+      "name_ar": "اختبار القبول التشغيلي (OAT / Dry Run)",
+      "name_en": "Operational Acceptance Testing (OAT / Dry Run)",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-13",
+      "template": "docs/templates/TEST_RESULTS.md",
+      "official_ref": "https://glossary.istqb.org/",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "smoke",
+      "name_ar": "اختبار الدخان (Smoke)",
+      "name_en": "Smoke Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-14",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://www.istqb.org/"
+    },
+    {
+      "id": "regression",
+      "name_ar": "اختبار الانحدار (Regression)",
+      "name_en": "Regression Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-01",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://glossary.istqb.org/",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "integration",
+      "name_ar": "اختبار التكامل (Integration)",
+      "name_en": "Integration Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-02",
+      "template": "docs/templates/TEST_PLAN.md",
+      "official_ref": "https://www.istqb.org/"
+    },
+    {
+      "id": "contract",
+      "name_ar": "اختبار عقد الـAPI (Contract)",
+      "name_en": "API Contract Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-15",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://spec.openapis.org/oas/latest.html"
+    },
+    {
+      "id": "performance",
+      "name_ar": "اختبار الأداء والحمل (Performance/Load)",
+      "name_en": "Performance & Load Testing",
+      "required_capabilities": [
+        "network"
+      ],
+      "g6_item": "G6-07",
+      "template": "docs/templates/TEST_PLAN.md",
+      "official_ref": "https://glossary.istqb.org/",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "dast",
+      "name_ar": "اختبار الأمان الديناميكي (DAST/Pen test)",
+      "name_en": "Dynamic Application Security Testing (DAST)",
+      "required_capabilities": [
+        "network"
+      ],
+      "g6_item": "G7-11",
+      "template": "docs/templates/SECURITY_THREAT_MODEL.md",
+      "official_ref": "https://owasp.org/www-project-web-security-testing-guide/"
+    },
+    {
+      "id": "accessibility",
+      "name_ar": "اختبار الوصول الفعلي (WCAG + قارئ شاشة عربي)",
+      "name_en": "Accessibility Testing (Automated + Screen Reader)",
+      "capabilities_by_system": {
+        "web-app": [
+          "browser"
+        ],
+        "mobile-app": [
+          "device"
+        ]
+      },
+      "required_capabilities": [
+        "browser"
+      ],
+      "g6_item": "G6-06",
+      "template": "docs/templates/UX_UI_SPEC.md",
+      "official_ref": "https://www.w3.org/TR/WCAG22/"
+    },
+    {
+      "id": "cross-browser",
+      "name_ar": "اختبار المتصفحات والأجهزة (Cross-browser/Device)",
+      "name_en": "Cross-browser & Cross-device Testing",
+      "capabilities_by_system": {
+        "web-app": [
+          "browser"
+        ],
+        "mobile-app": [
+          "device"
+        ]
+      },
+      "required_capabilities": [
+        "browser"
+      ],
+      "g6_item": "G6-16",
+      "template": "docs/templates/TEST_RESULTS.md",
+      "official_ref": "https://www.w3.org/TR/WCAG22/"
+    },
+    {
+      "id": "l10n-rtl",
+      "name_ar": "اختبار التعريب وRTL",
+      "name_en": "Localization (L10n) & RTL Testing",
+      "capabilities_by_system": {
+        "web-app": [
+          "browser"
+        ],
+        "mobile-app": [
+          "device"
+        ]
+      },
+      "required_capabilities": [
+        "browser"
+      ],
+      "g6_item": "G6-17",
+      "template": "docs/templates/TEST_RESULTS.md",
+      "official_ref": "https://cldr.unicode.org/"
+    },
+    {
+      "id": "migration-backup",
+      "name_ar": "اختبار الترحيل والنسخ الاحتياطي",
+      "name_en": "Migration & Backup/Restore Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-08",
+      "template": "docs/templates/MIGRATION_PLAN.md",
+      "official_ref": "https://csrc.nist.gov/pubs/sp/800/115/final",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "recovery",
+      "name_ar": "اختبار التعافي (Recovery / DR drill)",
+      "name_en": "Disaster Recovery (DR) Drill",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-09",
+      "template": "docs/templates/RUNBOOK.md",
+      "official_ref": "https://csrc.nist.gov/pubs/sp/800/115/final",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "concurrency",
+      "name_ar": "اختبار التزامن والتكرار (Concurrency / Idempotency)",
+      "name_en": "Concurrency & Idempotency Testing",
+      "required_capabilities": [
+        "network"
+      ],
+      "g6_item": "G6-18",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://csrc.nist.gov/pubs/sp/800/115/final",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    },
+    {
+      "id": "usability",
+      "name_ar": "اختبار الاستخدام (Usability / SUS)",
+      "name_en": "Usability Testing (SUS)",
+      "required_capabilities": [],
+      "g6_item": "G4-UX-05",
+      "template": "docs/templates/ux-metrics.json",
+      "official_ref": "https://www.w3.org/WAI/test-evaluate/",
+      "iso_ref": "https://www.iso.org/standard/63500.html"
+    },
+    {
+      "id": "compatibility",
+      "name_ar": "اختبار التوافق (نسخ التشغيل والمنصات)",
+      "name_en": "Runtime & OS Compatibility Testing",
+      "required_capabilities": [
+        "shell"
+      ],
+      "g6_item": "G6-19",
+      "template": "docs/templates/test-results.json",
+      "official_ref": "https://glossary.istqb.org/",
+      "iso_ref": "https://www.iso.org/standard/81291.html"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mazin-mes"
+version = "3.6.0"
+description = "Mazin Engineering Standard (MES) & Workbench: spec-driven lifecycle, quality gates (G1-G10), stack detection, security audit, and bounded multi-provider AI coding agent."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Mazin" }]
+keywords = [
+  "ai-agents",
+  "spec-driven-development",
+  "quality-gates",
+  "engineering-standard",
+  "agents-md",
+  "security-audit",
+  "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "ruff>=0.6,<1",
+  "mypy>=1.10,<2",
+  "bandit>=1.7,<2",
+  "pip-audit>=2.7,<3",
+]
+
+[project.scripts]
+mes = "mes_cli.cli:main"
+mazin-mes = "mes_cli.cli:main"
+mes-validate = "mes_cli.validate:main"
+mes-init = "mes_cli.init_cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mes_cli"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"AGENTS.md" = "mes_cli/bundled/AGENTS.md"
+"CLAUDE.md" = "mes_cli/bundled/CLAUDE.md"
+"CHANGELOG.md" = "mes_cli/bundled/CHANGELOG.md"
+"GOVERNANCE.md" = "mes_cli/bundled/GOVERNANCE.md"
+"MES_PROJECT_STARTER_PROMPT.md" = "mes_cli/bundled/MES_PROJECT_STARTER_PROMPT.md"
+"MIGRATION_FROM_V1.md" = "mes_cli/bundled/MIGRATION_FROM_V1.md"
+"README.md" = "mes_cli/bundled/README.md"
+"README.ar.md" = "mes_cli/bundled/README.ar.md"
+"SECURITY.md" = "mes_cli/bundled/SECURITY.md"
+"VERSION" = "mes_cli/bundled/VERSION"
+"mes.config.yml" = "mes_cli/bundled/mes.config.yml"
+".cursor" = "mes_cli/bundled/.cursor"
+".github" = "mes_cli/bundled/.github"
+"standard" = "mes_cli/bundled/standard"
+"playbooks" = "mes_cli/bundled/playbooks"
+"checklists" = "mes_cli/bundled/checklists"
+"prompts" = "mes_cli/bundled/prompts"
+"docs" = "mes_cli/bundled/docs"
+"scripts" = "mes_cli/bundled/scripts"
+"skills" = "mes_cli/bundled/skills"
+"starter" = "mes_cli/bundled/starter"
+"locales" = "mes_cli/bundled/locales"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

@@ -1,0 +1,18 @@
+{
+  "run_date": "TODO-YYYY-MM-DD",
+  "executed_by": "team-or-agent",
+  "results": {
+    "smoke": {"command": "curl -fsS http://localhost:8000/health", "exit_code": 0, "status": "passed"},
+    "regression": {"command": "python -m unittest discover -s tests", "passed": 0, "failed": 0, "status": "passed"},
+    "rbac_matrix": [
+      {"role": "admin", "action": "delete_user", "expected": "allowed", "actual": "allowed"},
+      {"role": "viewer", "action": "delete_user", "expected": "denied_403", "actual": "denied_403"}
+    ],
+    "contract_openapi": {"spec": "docs/openapi.json", "mismatches": 0, "status": "passed"},
+    "concurrency_idempotency": {"parallel_requests": 10, "duplicate_writes": 0, "status": "passed"},
+    "compatibility_matrix": [
+      {"runtime": "Python 3.12", "os": "Linux/Windows", "status": "passed"}
+    ]
+  },
+  "note": "Legal compliance certification is outside MES scope."
+}

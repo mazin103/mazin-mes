@@ -1,0 +1,42 @@
+"""Thin package entrypoint delegating to standalone scripts/mes_validate.py."""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+from mes_cli.resources import resolve_mes_home
+
+
+def _load_module():
+    script = resolve_mes_home() / "scripts" / "mes_validate.py"
+    spec = importlib.util.spec_from_file_location("_mes_validate_impl", script)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load validator script at {script}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_mes_validate_impl"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_impl = _load_module()
+PROFILES = _impl.PROFILES
+MODES = _impl.MODES
+GATE_ORDER = _impl.GATE_ORDER
+EXTENDED_GATES = _impl.EXTENDED_GATES
+Report = _impl.Report
+parse_config = _impl.parse_config
+validate_project = _impl.validate_project
+gate_number = _impl.gate_number
+gate_rank = _impl.gate_rank
+normalize_gate = _impl.normalize_gate
+reached = _impl.reached
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Delegate CLI validation invocation to scripts/mes_validate.py."""
+    return _impl.main(sys.argv[1:] if argv is None else argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

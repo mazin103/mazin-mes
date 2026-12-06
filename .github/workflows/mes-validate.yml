@@ -1,0 +1,17 @@
+name: MES Validate
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: MES structure, links, IDs and traceability
+        run: python3 scripts/mes_validate.py --strict

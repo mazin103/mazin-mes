@@ -1,0 +1,7 @@
+{
+  "schema": "mes-frontend-budget/v1",
+  "browsers": ["Chrome >= 120", "Safari >= 17", "Firefox >= 120"],
+  "state_management": "TODO",
+  "max_initial_bundle_kb": 250,
+  "measured_initial_bundle_kb": 0
+}

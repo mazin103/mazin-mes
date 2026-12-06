@@ -1,0 +1,99 @@
+# Mazin Engineering Standard (MES) & Workbench v3.6
+
+**[English README](README.md)** · **[دليل المساهمة](CONTRIBUTING.md)** · **[سجل التغييرات](CHANGELOG.md)** · **[الترخيص (MIT)](LICENSE)**
+
+**إطار عمل هندسي موحّد ومنصة أدوات محلية (بنسختين كاملتين: العربية والإنجليزية)** مصمم للمطورين الأفراد، وشركات البرمجة، ووكلاء الذكاء الاصطناعي (**Antigravity، Claude Code، Cursor، GitHub Copilot، Codex، Gemini CLI**، ووكيل مدمج متعدد المزوّدين، وحزمة `skills/` مفتوحة، مع 17 بوابة `G0..G10` تشمل `G3b, G4-UX, G4-UI, G5b, G5c, G8b` ورسائل تحقق ثنائية اللغة) دون أي اعتماديات تشغيل خارجية.
+
+![استعراض أوامر MES v3.5](docs/assets/mes-demo.svg)
+
+---
+
+## التثبيت والتشغيل السريع
+### 1) عبر Python (`pipx` / `pip`)
+```bash
+pipx install .
+# أو للتطوير المحلي:
+pip install -e .
+```
+يوفّر أوامر النظام مباشرةً: `mes`، `mazin-mes` (اسم بديل غير متعارض)، `mes-init`، `mes-validate`.
+
+### 2) عبر مثبّت الإضافة والنظام المرفق
+- **Windows PowerShell:** `.\install.ps1`
+- **macOS / Linux:** `bash install.sh`
+
+### 3) الاستخدام خلال 30 ثانية
+```bash
+# تهيئة ذكية تلقائية (بالعربية أو الإنجليزية --lang en) مع مزامنة الوكلاء وبناء السياق
+mes init ./my-app --name "My App" --profile standard --lang ar --auto
+
+# فحص الجاهزية وكشف التقنيات ومعاينة خطة الاعتماديات
+mes doctor ./my-app
+mes detect ./my-app
+mes prepare ./my-app              # معاينة فقط؛ أضف --install للتنفيذ
+
+# إنشاء مواصفة متتبَّعة أو تفاضلية بصيغة EARS ثم أرشفتها، وتثبيت خطاف الحماية
+mes spec new ./my-app "OAuth Login" --delta --ears
+mes spec archive ./my-app FR-001
+mes install-hooks ./my-app
+
+# ملخص السياق المضغوط وبوابات الجودة بإيصالات مشفرة ومفردات (VERIFIED / ACCEPTED-RISK)
+mes context ./my-app --compact --stdout
+mes gate status ./my-app
+mes gate advance ./my-app G1 --outcome VERIFIED
+mes verify ./my-app
+
+# مسار إصلاح الأخطاء (fail-to-pass) وتشغيل الاختبارات ومحلل الانحراف بين المواصفة والكود
+mes bug assess ./my-app --title "Fix edge case" --test-cmd "python -m unittest"
+mes bug verify ./my-app BUG-001
+mes test-run ./my-app --cmd "python -m unittest discover -s tests"
+mes analyze ./my-app
+
+# التدقيق العميق + كامل تاريخ Git + تصدير SARIF 2.1.0 + خط الأساس + اللوحة + المحافظ المتعددة
+mes audit ./my-app --deep --git-history --all-commits --sarif
+mes score ./my-app --save-baseline
+mes report ./my-app
+mes dashboard ./my-app
+mes release-check ./my-app
+mes portfolio ./projects --discover --github-summary
+
+# تشغيل الوكيل المقيّد (مع خوادم MCP اختيارية) في شجرة معزولة ثم معاينة ودمج التغييرات
+mes agent run ./my-app --goal "Implement FR-001 with tests" --provider gemini --worktree --mcp-config mcp_config.json --allow-checks
+mes agent diff ./my-app
+mes agent apply ./my-app
+mes agent cleanup ./my-app --all
+```
+
+---
+
+## كيف تختار الـ Profile
+| Profile | متى | مثال |
+|---|---|---|
+| **Lite** | تجربة/سكربت/أداة شخصية بلا بيانات حساسة | محوّل ملفات لمطوّر واحد |
+| **Standard** | منتج له مستخدمون حقيقيون | متجر صغير، SaaS داخلي |
+| **Critical** | مال/صحة/هوية/بيانات شخصية واسعة/تنظيم | بوابة مدفوعات، تطبيق مالي |
+> التفاصيل وقواعد الترقية الفورية: [`standard/01-PROFILES.md`](standard/01-PROFILES.md).
+
+## خريطة الحزمة
+| المسار | المحتوى |
+|---|---|
+| [`mes_cli/`](mes_cli/__init__.py) | حزمة Python المعيارية الموحّدة (`cli.py`, `agent.py`, `spec_ops.py`, `enterprise.py`, `validate.py`, `resources.py`, `init_cli.py`) |
+| [`locales/en/`](locales/en/AGENTS.md) | الطبعة الإنجليزية الكاملة من MES (`mes init --lang en`) |
+| [`AGENTS.md`](AGENTS.md) | **نواة** تعليمات الوكيل + ملفات التكيّف (`CLAUDE.md`، `.cursor/rules/mes.mdc`، `.github/copilot-instructions.md`) |
+| [`mes.config.yml`](mes.config.yml) | Profile والبوابة الحالية والوضع واللغة |
+| [`standard/`](standard/00-PRINCIPLES.md) | المعيار المفصّل (18 ملفاً تشمل الوحدات 00–15 والقاموس و[`testing-matrix.json`](standard/testing-matrix.json)) |
+| [`playbooks/`](playbooks/NEW_PROJECT.md) | 7 أدلة عمل (جديد، قائم، ميزة، إصلاح، هيكلة/ترحيل، تدقيق أمني، ميزة AI) |
+| [`checklists/`](checklists/QUALITY_GATES.md) | 9 قوائم فحص تشمل 17 بوابة (`G0–G10`) و`DoD` والإطلاق والأمن والوصول والخصوصية و`AI` والجاهزية |
+| [`docs/`](docs/PROJECT_BRIEF.md) | وثائق المشروع، 38 قالباً بصيغ Markdown/JSON (`docs/templates/` تشمل `test-plan.json` و`test-results.json`)، والنماذج في [`docs/examples/blueprints/`](docs/examples/blueprints/mena-fullstack-sqlite/README.md) |
+| [`prompts/`](prompts/01_START_NEW_PROJECT.md) | أوامر جاهزة: بدء، مشروع قائم، تدقيق، مراجعة، تقرير |
+| `tests/` | اختبارات المُحقِّق، سلامة الوكيل، المؤسسات، وWorkbench |
+| [`GOVERNANCE.md`](GOVERNANCE.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`MIGRATION_FROM_V1.md`](MIGRATION_FROM_V1.md) | حوكمة الإطار والتغييرات والترحيل |
+
+## اختبارات الحزمة نفسها
+```bash
+python -m compileall -q mes_cli scripts tests
+python -X utf8 scripts/mes.py validate --root . --template
+python -X utf8 -m unittest discover -s tests -v
+```
+
+## الترخيص
+رخصة **MIT** — انظر [`LICENSE`](LICENSE).
