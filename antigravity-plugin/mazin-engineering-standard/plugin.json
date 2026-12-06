@@ -1,7 +1,7 @@
 {
   "name": "mazin-engineering-standard",
   "displayName": "Mazin Engineering Standard (MES v3)",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "Bilingual (EN/AR) spec-driven engineering standard (G1-G10), signed receipts & offline verify, fail-to-pass bugfix, EARS specs, drift analyze, MENA compliance, SARIF 2.1.0 audit, and isolated worktree agent.",
   "author": "Mazin",
   "suggestedPrompts": [

@@ -1,9 +1,10 @@
 name: Publish MES to PyPI
 
+# Publishing needs a PyPI account with 2FA and a trusted publisher configured for
+# this repository. Until that exists this workflow is manual-only, so a release tag
+# never shows a failing check.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read

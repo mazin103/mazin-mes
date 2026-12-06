@@ -1,8 +1,8 @@
 @echo off
 setlocal
-title Mazin Engineering Standard (MES) v3.6.0 — One-Click Installer
+title Mazin Engineering Standard (MES) v3.6.1 — One-Click Installer
 echo ====================================================================
-echo  Installing Mazin Engineering Standard (MES) v3.6.0 + Antigravity Plugin
+echo  Installing Mazin Engineering Standard (MES) v3.6.1 + Antigravity Plugin
 echo ====================================================================
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1"
 if %ERRORLEVEL% NEQ 0 (
