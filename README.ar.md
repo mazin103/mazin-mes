@@ -9,11 +9,16 @@
 ---
 
 ## التثبيت والتشغيل السريع
-### ١) التثبيت بضغطة واحدة / سطر واحد من GitHub
+### ١) التثبيت من PyPI
 ```bash
 # تثبيت أداة CLI مباشرة عبر pipx (Python 3.10+ دون اعتماديات خارجية)
-pipx install "git+https://github.com/mazin103/mazin-mes.git"
+pipx install mazin-mes
+
+# لو عايز آخر كوميت بدل الإصدار المنشور، ثبّت من GitHub:
+# pipx install "git+https://github.com/mazin103/mazin-mes.git"
 ```
+
+### ١-ب) التثبيت بضغطة واحدة / سطر واحد من GitHub
 ```powershell
 # Windows (سطر واحد يحمّل الحزمة ويفكها ويثبّت الأوامر العالمية + إضافة Antigravity)
 $d="$env:USERPROFILE\.local\share\mes-src"; $z="$env:TEMP\mes.zip"; Invoke-WebRequest "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.zip" -OutFile $z; Remove-Item $d -Recurse -Force -EA 0; Expand-Archive $z "$env:TEMP\mes_x" -Force; Move-Item (Get-ChildItem "$env:TEMP\mes_x" | Select-Object -First 1).FullName $d; & "$d\install.ps1"

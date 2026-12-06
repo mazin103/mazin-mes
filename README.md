@@ -16,11 +16,16 @@ MES unifies:
 
 ## Installation
 
-### Option 1: One-Line Remote Install from GitHub (`pipx` / PowerShell / Bash)
+### Option 1: Install from PyPI (`pipx` / `pip`)
 ```bash
 # CLI only via pipx (Python 3.10+, zero third-party runtime dependencies)
-pipx install "git+https://github.com/mazin103/mazin-mes.git"
+pipx install mazin-mes
+
+# Prefer the latest commit over the released version? Install from GitHub instead:
+# pipx install "git+https://github.com/mazin103/mazin-mes.git"
 ```
+
+### Option 1b: One-Line Remote Install from GitHub (`PowerShell` / `Bash`)
 ```powershell
 # Windows (PowerShell one-liner: downloads, extracts to ~\.local\share\mes-src, installs CLI + Antigravity plugin)
 $d="$env:USERPROFILE\.local\share\mes-src"; $z="$env:TEMP\mes.zip"; Invoke-WebRequest "https://github.com/mazin103/mazin-mes/archive/refs/heads/main.zip" -OutFile $z; Remove-Item $d -Recurse -Force -EA 0; Expand-Archive $z "$env:TEMP\mes_x" -Force; Move-Item (Get-ChildItem "$env:TEMP\mes_x" | Select-Object -First 1).FullName $d; & "$d\install.ps1"
