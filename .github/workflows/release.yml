@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build source archive
+        run: |
+          git archive --format=tar.gz --prefix=mes/ "$GITHUB_REF_NAME" -o "mes-${GITHUB_REF_NAME}.tar.gz"
+
+      - name: Assemble release notes
+        run: |
+          f="release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$f" ]; then
+            cp "$f" /tmp/body.md
+          else
+            printf '## MES %s\n\n' "$GITHUB_REF_NAME" > /tmp/body.md
+            git tag -l --format='%(contents)' "$GITHUB_REF_NAME" >> /tmp/body.md
+          fi
+          printf '\n---\n\n**Source archive fingerprint**\n\n```\n' >> /tmp/body.md
+          sha256sum "mes-${GITHUB_REF_NAME}.tar.gz" | cut -d' ' -f1 >> /tmp/body.md
+          printf '```\n\nVerify with: `git archive --format=tar.gz --prefix=mes/ %s | sha256sum`\n' "$GITHUB_REF_NAME" >> /tmp/body.md
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: /tmp/body.md
+          files: mes-*.tar.gz
+          fail_on_unmatched_files: true
