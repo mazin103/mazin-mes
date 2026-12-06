@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """Zero-dependency stdio MCP (Model Context Protocol) JSON-RPC 2.0 client for MES agent."""
 from __future__ import annotations
 

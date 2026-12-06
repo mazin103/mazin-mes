@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """MES v3.5.0 extensions: gate outcomes, signed receipts, offline verify, fail-to-pass bugfix, and drift analyzer."""
 from __future__ import annotations
 

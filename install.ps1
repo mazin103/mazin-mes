@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 <#
 .SYNOPSIS
     Installs Mazin Engineering Standard (MES) v3.6 CLI wrappers, MES_HOME, and Antigravity plugin on Windows.

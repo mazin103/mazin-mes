@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """Locate MES framework templates, standards, and assets cleanly."""
 from __future__ import annotations
 

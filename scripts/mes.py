@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
 """Backward-compatible script wrapper for mes_cli.cli."""
 from __future__ import annotations
 

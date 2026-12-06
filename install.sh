@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 
 MES_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

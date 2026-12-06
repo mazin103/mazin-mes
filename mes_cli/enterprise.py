@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """Enterprise & workflow extensions: SARIF 2.1.0, deep ecosystem scanners, portfolio trends, and Git hooks."""
 from __future__ import annotations
 

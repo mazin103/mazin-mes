@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
 """MES v3.4 bounded autonomous engineering agent (multi-provider, stdlib HTTP).
 
 Supports Gemini, OpenAI, DeepSeek, Anthropic, and OpenAI-compatible local/custom

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """Thin package entrypoint delegating to standalone scripts/mes_validate.py."""
 from __future__ import annotations
 

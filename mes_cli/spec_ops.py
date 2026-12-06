@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
+
 """Spec-driven lifecycle, gate state-machine, agent sync, context, and doctor commands."""
 from __future__ import annotations
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
 """mes_validate.py — مُحقِّق MES v3.6 (مكتبة قياسية فقط).
 
 يفحص: الملفات المطلوبة، الإعداد، الروابط النسبية، المعرّفات، التتبع، وبوابات الجودة

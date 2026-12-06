@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Mazin Mohamed
+# SPDX-License-Identifier: MIT
 """Positional CLI entrypoint for mes-init (`mes-init <dir> [profile] [mode]`)."""
 from __future__ import annotations
 
