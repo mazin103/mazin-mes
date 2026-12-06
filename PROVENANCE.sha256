@@ -1,0 +1,5 @@
+# MES v3.6.0 — source archive fingerprint
+# commit: efda4c48b52252ee47308967938604a0d985ab8b
+# tag: v3.6.0
+# command: git archive --format=tar.gz --prefix=mes/ v3.6.0 | sha256sum
+856fe9ea3c8a11031630a698a244ae7e2e8ae7e4f5550eebe0d9e57991f718b7  mes-v3.6.0.tar.gz
