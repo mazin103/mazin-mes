@@ -35,9 +35,22 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -E '^(FAIL|ERROR): ' test-output.log | while IFS= read -r line; do
-            echo "::error::$line"
-          done
+          python - <<'PY'
+          import pathlib
+
+          log = pathlib.Path("test-output.log")
+          text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+          out = []
+          for line in text.splitlines():
+              line = line.replace("\r", "").strip()
+              if line.startswith(("FAIL: ", "ERROR: ", "Ran ", "FAILED (", "AssertionError")):
+                  out.append(line[:800])
+          if not out:
+              out = ["no failure lines parsed; last 800 chars: " + text[-800:].replace("\n", " / ")]
+          for line in out[:40]:
+              print("::error::" + line.replace("%", "%25"))
+          PY
+
       - name: Build and install wheel package
         run: |
           python -m pip install --upgrade build
