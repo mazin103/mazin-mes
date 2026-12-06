@@ -284,6 +284,25 @@ def _split_cmd(cmd: str) -> list[str]:
     return [p.strip('"').strip("'") for p in parts if p]
 
 
+def _purge_bytecode(root: Path) -> None:
+    """Drop stale __pycache__ dirs so a post-fix test run cannot import a pre-fix .pyc.
+
+    Python validates cached bytecode on source mtime (1s granularity) plus size, so a
+    fix that keeps the same byte length within the same second would otherwise reuse
+    the stale module and the fail-to-pass verification would lie.
+    """
+    for d in root.rglob("__pycache__"):
+        if any(part in (".git", ".mes-venv", "node_modules", ".venv") for part in d.parts):
+            continue
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def _test_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
 def bug_assess(
     root: Path,
     title: str,
@@ -312,7 +331,8 @@ def bug_assess(
     if not cmd_parts:
         raise ValueError("Empty --test-cmd.")
 
-    proc = subprocess.run(cmd_parts, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, shell=False)
+    _purge_bytecode(root)
+    proc = subprocess.run(cmd_parts, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, shell=False, env=_test_env())
     pre_failed = proc.returncode != 0
     status = "REPRODUCED_FAILING" if pre_failed else ("UNREPRODUCED_ALLOWED" if allow_unreproduced else "NOT_REPRODUCED")
 
@@ -350,7 +370,8 @@ def bug_verify(root: Path, bug_id: str, test_cmd: str | None = None, sign_key: P
 
     record = json.loads(bug_json.read_text(encoding="utf-8"))
     chosen_cmd = test_cmd or record["test_cmd"]
-    proc = subprocess.run(_split_cmd(chosen_cmd), cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, shell=False)
+    _purge_bytecode(root)
+    proc = subprocess.run(_split_cmd(chosen_cmd), cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, shell=False, env=_test_env())
     post_passed = proc.returncode == 0
 
     strict_ok = True

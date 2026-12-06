@@ -18,6 +18,8 @@ case "$LANG_CHOICE" in ar|en|bilingual) ;; *) echo "lang غير صالح: $LANG_
 
 mkdir -p "$TARGET"
 TARGET="$(cd "$TARGET" && pwd)"
+CFG_EXISTED=0
+[[ -e "$TARGET/mes.config.yml" ]] && CFG_EXISTED=1
 if [[ "$TARGET" == "$SRC" ]]; then echo "المصدر والهدف متطابقان." >&2; exit 2; fi
 
 copied=0; skipped=0
@@ -51,8 +53,8 @@ if [[ "$LANG_CHOICE" == "en" && -d "$SRC/locales/en" ]]; then
 fi
 
 CFG="$TARGET/mes.config.yml"
-if grep -q '^profile: standard$' "$CFG" 2>/dev/null; then
-  sed -i.bak -E "s/^profile: .*/profile: $PROFILE/; s/^project_mode: .*/project_mode: $MODE/; s/^primary_language: .*/primary_language: $LANG_CHOICE/" "$CFG" && rm -f "$CFG.bak"
+if [[ -f "$CFG" && "$CFG_EXISTED" -eq 0 ]]; then
+  sed -i.bak -E "s/\r$//; s/^profile: .*/profile: $PROFILE/; s/^project_mode: .*/project_mode: $MODE/; s/^primary_language: .*/primary_language: $LANG_CHOICE/" "$CFG" && rm -f "$CFG.bak"
 fi
 chmod +x "$TARGET/scripts/mes_init.sh" "$TARGET/scripts/mes_validate.py" 2>/dev/null || true
 
