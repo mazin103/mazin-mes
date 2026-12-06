@@ -19,6 +19,7 @@ from mes_cli import agent  # noqa: E402
 from mes_cli import cli as mes_cli  # noqa: E402
 from mes_cli import enterprise  # noqa: E402
 from mes_cli import validate as mes_validate  # noqa: E402
+from bash_env import usable_bash
 
 
 class V33FeaturesTests(unittest.TestCase):
@@ -186,12 +187,13 @@ class V33FeaturesTests(unittest.TestCase):
         self.assertTrue(any("T-999" in e for e in rep_g6.errors))
 
     def test_bash_init_script_supports_english_locale(self):
-        if not shutil.which("bash"):
-            self.skipTest("bash not available")
+        bash = usable_bash()
+        if not bash:
+            self.skipTest("no usable bash on this platform")
         target = self.root / "bash_en"
         target.mkdir()
         p = subprocess.run(
-            ["bash", str(REPO_ROOT / "scripts" / "mes_init.sh"), str(target), "standard", "new", "en"],
+            [bash, str(REPO_ROOT / "scripts" / "mes_init.sh"), str(target), "standard", "new", "en"],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)

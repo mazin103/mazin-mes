@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from bash_env import usable_bash
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "mes_validate.py"
@@ -109,7 +110,10 @@ class ValidatorTests(unittest.TestCase):
         target = self.tmp / "t"
         target.mkdir()
         (target / "README.md").write_text("MINE", encoding="utf-8")
-        p = subprocess.run(["bash", str(ROOT / "scripts" / "mes_init.sh"), str(target), "critical", "existing"],
+        bash = usable_bash()
+        if not bash:
+            self.skipTest("no usable bash on this platform")
+        p = subprocess.run([bash, str(ROOT / "scripts" / "mes_init.sh"), str(target), "critical", "existing"],
                            capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual((target / "README.md").read_text(encoding="utf-8"), "MINE")
