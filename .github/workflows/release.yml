@@ -31,7 +31,7 @@ jobs:
           fi
           printf '\n---\n\n**Source archive fingerprint**\n\n```\n' >> /tmp/body.md
           sha256sum "mes-${GITHUB_REF_NAME}.tar.gz" | cut -d' ' -f1 >> /tmp/body.md
-          printf '```\n\nVerify with: `git archive --format=tar.gz --prefix=mes/ %s | sha256sum`\n' "$GITHUB_REF_NAME" >> /tmp/body.md
+          printf '```\n\nVerify your download: `sha256sum mes-%s.tar.gz` and compare it with the fingerprint above.\n' "$GITHUB_REF_NAME" >> /tmp/body.md
 
       - name: Create release
         uses: softprops/action-gh-release@v2
