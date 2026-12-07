@@ -1,6 +1,6 @@
 # MES — Project configuration. Read by the agent and validation script scripts/mes_validate.py
 # Allowed values are documented in the comments.
-mes_version: 3.6.2
+mes_version: 3.6.3
 project_name: TODO
 # profile: lite | standard | critical  (see standard/01-PROFILES.md)
 profile: standard

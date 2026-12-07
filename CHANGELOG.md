@@ -2,6 +2,10 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/). ترتيب زمني عكسي.
 
+## [3.6.3] - 2026-12-07
+### Changed
+- **نشر PyPI عبر الـworkflow:** نسخة 3.6.2 اترفعت بـ`twine` من جهاز محلي، فصفحة PyPI عرضت تحذير «Loss of provenance» لأن الحزمة مفيهاش إثبات إنها اتبنت من الريبو. 3.6.3 اتنشرت من `.github/workflows/release-pypi.yml` بـTrusted Publishing، فالحزمة بقت موقّعة بـattestation والتحذير اترفع. مفيش أي تغيير في الكود ولا في السلوك.
+
 ## [3.6.2] - 2026-12-07
 ### Fixed
 - **روابط نسبية في وصف PyPI:** وصف المشروع على PyPI كان يحوي روابط Markdown نسبية — ومنها `README.ar.md` — فتنكسر عند العرض لأن PyPI يحوّلها إلى `pypi.org/project/mazin-mes/...`. صارت كلها روابط مطلقة إلى GitHub، والشعار إلى `raw.githubusercontent.com`.

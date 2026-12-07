@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mazin-mes"
-version = "3.6.2"
+version = "3.6.3"
 description = "Mazin Engineering Standard (MES) & Workbench: spec-driven lifecycle, quality gates (G1-G10), stack detection, security audit, and bounded multi-provider AI coding agent."
 readme = "README.md"
 requires-python = ">=3.10"
