@@ -2,6 +2,10 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/). ترتيب زمني عكسي.
 
+## [3.6.2] - 2026-12-07
+### Fixed
+- **روابط نسبية في وصف PyPI:** وصف المشروع على PyPI كان يحوي روابط Markdown نسبية — ومنها `README.ar.md` — فتنكسر عند العرض لأن PyPI يحوّلها إلى `pypi.org/project/mazin-mes/...`. صارت كلها روابط مطلقة إلى GitHub، والشعار إلى `raw.githubusercontent.com`.
+
 ## [3.6.1] - 2026-12-06
 إصلاحات استقرار كشفها تشغيل مصفوفة CI كاملة (Ubuntu و Windows × Python 3.10/3.12/3.13):
 

@@ -1,6 +1,6 @@
 # Mazin Engineering Standard (MES) & Workbench v3.6
 
-**[النسخة العربية (Arabic README)](README.ar.md)** · **[Contributing](CONTRIBUTING.md)** · **[Changelog](CHANGELOG.md)** · **[License (MIT)](LICENSE)**
+**[النسخة العربية (Arabic README)](https://github.com/mazin103/mazin-mes/blob/main/README.ar.md)** · **[Contributing](https://github.com/mazin103/mazin-mes/blob/main/CONTRIBUTING.md)** · **[Changelog](https://github.com/mazin103/mazin-mes/blob/main/CHANGELOG.md)** · **[License (MIT)](https://github.com/mazin103/mazin-mes/blob/main/LICENSE)**
 
 A **zero-dependency, fully bilingual (English & Arabic) Spec-Driven Engineering Standard and CLI Workbench** built for individual developers, software teams, and AI coding agents (**Antigravity, Claude Code, Cursor, GitHub Copilot, Codex, Gemini CLI**, plus a built-in multi-provider autonomous agent).
 
@@ -10,7 +10,7 @@ MES unifies:
 - **Enterprise & Solo Tooling:** Multi-stack detection (`detect`), lockfile-aware dependency planning (`prepare`), hybrid + ecosystem `--deep` audit (`ruff`, `bandit`, `npm audit`), **SARIF v2.1.0** export for GitHub Code Scanning (`--sarif`), **multi-repo portfolio dashboard** (`mes portfolio`), **quality ratchet** (`score --ratchet`), pre-commit secret-guard hooks (`install-hooks`), and progressive context summaries (`context --compact`).
 - **Isolated Multi-Provider Agent (`mes agent run`):** Stdlib-only tool-calling loop for **Gemini, DeepSeek, OpenAI, Anthropic, and OpenAI-compatible local endpoints** with optional **`--worktree` git isolation**, **`edit_project_file`**, `search_project_files`, read-only `git_status_diff`, `stdio` MCP servers (`--mcp-config`), atomic `.bak` backups, JSON run audit logs, and opt-in allowlisted checks.
 
-![MES v3.5 CLI Demo](docs/assets/mes-demo.svg)
+![MES v3.5 CLI Demo](https://github.com/mazin103/mazin-mes/raw/main/docs/assets/mes-demo.svg)
 
 ---
 
@@ -120,7 +120,7 @@ mes portfolio ./services --discover
 | **Standard** | Production apps with real users (default) | Full `G0–G10` (17 gates), adaptive `test-plan.json`, traceability matrix, CI validation |
 | **Critical** | Finance, healthcare, identity, large-scale PII, regulated systems | Threat modeling, DPIA, DR drills, independent audit |
 
-Includes dedicated MENA regional engineering guidance ([`locales/en/standard/15-MENA-COMPLIANCE.md`](locales/en/standard/15-MENA-COMPLIANCE.md) / [`standard/15-MENA-COMPLIANCE.md`](standard/15-MENA-COMPLIANCE.md)) covering PDPL (KSA/Egypt/UAE), financial precision & audit trails, and RTL/BiDi engineering controls.
+Includes dedicated MENA regional engineering guidance ([`locales/en/standard/15-MENA-COMPLIANCE.md`](https://github.com/mazin103/mazin-mes/blob/main/locales/en/standard/15-MENA-COMPLIANCE.md) / [`standard/15-MENA-COMPLIANCE.md`](https://github.com/mazin103/mazin-mes/blob/main/standard/15-MENA-COMPLIANCE.md)) covering PDPL (KSA/Egypt/UAE), financial precision & audit trails, and RTL/BiDi engineering controls.
 
 ---
 
@@ -128,16 +128,16 @@ Includes dedicated MENA regional engineering guidance ([`locales/en/standard/15-
 
 | Path | Contents |
 |---|---|
-| [`mes_cli/`](mes_cli/__init__.py) | Modular Python package (`cli.py`, `agent.py`, `spec_ops.py`, `v35_ops.py`, `enterprise.py`, `validate.py`, `resources.py`, `init_cli.py`, `mcp_client.py`) |
-| [`locales/en/`](locales/en/AGENTS.md) | Complete English edition of MES (standards, playbooks, checklists, templates, prompts) |
-| [`AGENTS.md`](AGENTS.md) | Core agent constitution + tool adapters (`CLAUDE.md`, `.cursor/`, `.github/`) |
-| [`standard/`](standard/00-PRINCIPLES.md) | 18 standard files (modules 00–15, glossary, and `testing-matrix.json`) |
-| [`playbooks/`](playbooks/NEW_PROJECT.md) | 7 playbooks (New, Existing, Feature, Bugfix, Refactor, Security Audit, AI Feature) |
-| [`checklists/`](checklists/QUALITY_GATES.md) | 9 checklists (quality gates `G0–G10`, DoD, security, privacy, AI, accessibility, release, ops) |
-| [`docs/`](docs/PROJECT_BRIEF.md) | 38 Markdown/JSON doc templates (`docs/templates/`), tracked specs, and blueprints |
-| [`prompts/`](prompts/01_START_NEW_PROJECT.md) | Ready-to-use prompts for AI coding assistants |
-| [`tests/`](tests/test_validate.py) | Comprehensive unit and integration test suite |
-| [`GOVERNANCE.md`](GOVERNANCE.md) | Framework governance and SemVer policy |
+| [`mes_cli/`](https://github.com/mazin103/mazin-mes/blob/main/mes_cli/__init__.py) | Modular Python package (`cli.py`, `agent.py`, `spec_ops.py`, `v35_ops.py`, `enterprise.py`, `validate.py`, `resources.py`, `init_cli.py`, `mcp_client.py`) |
+| [`locales/en/`](https://github.com/mazin103/mazin-mes/blob/main/locales/en/AGENTS.md) | Complete English edition of MES (standards, playbooks, checklists, templates, prompts) |
+| [`AGENTS.md`](https://github.com/mazin103/mazin-mes/blob/main/AGENTS.md) | Core agent constitution + tool adapters (`CLAUDE.md`, `.cursor/`, `.github/`) |
+| [`standard/`](https://github.com/mazin103/mazin-mes/blob/main/standard/00-PRINCIPLES.md) | 18 standard files (modules 00–15, glossary, and `testing-matrix.json`) |
+| [`playbooks/`](https://github.com/mazin103/mazin-mes/blob/main/playbooks/NEW_PROJECT.md) | 7 playbooks (New, Existing, Feature, Bugfix, Refactor, Security Audit, AI Feature) |
+| [`checklists/`](https://github.com/mazin103/mazin-mes/blob/main/checklists/QUALITY_GATES.md) | 9 checklists (quality gates `G0–G10`, DoD, security, privacy, AI, accessibility, release, ops) |
+| [`docs/`](https://github.com/mazin103/mazin-mes/blob/main/docs/PROJECT_BRIEF.md) | 38 Markdown/JSON doc templates (`docs/templates/`), tracked specs, and blueprints |
+| [`prompts/`](https://github.com/mazin103/mazin-mes/blob/main/prompts/01_START_NEW_PROJECT.md) | Ready-to-use prompts for AI coding assistants |
+| [`tests/`](https://github.com/mazin103/mazin-mes/blob/main/tests/test_validate.py) | Comprehensive unit and integration test suite |
+| [`GOVERNANCE.md`](https://github.com/mazin103/mazin-mes/blob/main/GOVERNANCE.md) | Framework governance and SemVer policy |
 
 ## Verification
 
@@ -149,4 +149,4 @@ python -X utf8 -m unittest discover -s tests -v
 
 ## License
 
-MIT License — see [`LICENSE`](LICENSE).
+MIT License — see [`LICENSE`](https://github.com/mazin103/mazin-mes/blob/main/LICENSE).

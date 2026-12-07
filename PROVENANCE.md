@@ -5,7 +5,7 @@
 | Author | Mazin Mohamed |
 | Copyright | (c) 2026 Mazin Mohamed |
 | License | MIT, see [LICENSE](https://github.com/mazin103/mazin-mes/blob/main/LICENSE) |
-| Release | v3.6.1 (latest) |
+| Release | v3.6.2 (latest) |
 | Repository | https://github.com/mazin103/mazin-mes |
 
 ## كيف تتأكد إن النسخة اللي معاك هي نسختي
