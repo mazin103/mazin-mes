@@ -14,6 +14,20 @@ MES unifies:
 
 ---
 
+## Try it in your browser
+
+No install and no account: open <https://codespaces.new/mazin103/mazin-mes> and you get a Python
+container with MES installed from this checkout (`pip install -e .`), so `mes --version` reports the
+commit you are looking at.
+
+```bash
+mes --version
+mes validate demo     # the demo project fails one real check, on purpose
+cat demo/README.md    # the five-step walkthrough: fix it, advance G0, verify the receipt
+```
+
+---
+
 ## Installation
 
 ### Option 1: Install from PyPI (`pipx` / `pip`)

@@ -1,0 +1,12 @@
+# MES — Project configuration. Read by the agent and the validation script.
+mes_version: 3.6.3
+project_name: MES Demo
+# profile: lite | standard | critical
+profile: lite
+# current_gate: none | G0 | G1..G3 | G3b | G4 | G4-UX | G4-UI | G5 | G5b | G5c | G6..G8 | G8b | G9 | G10
+current_gate: none
+# project_mode: new | existing | feature | bugfix | refactor | audit
+project_mode: new
+has_ai_components: false
+handles_personal_data: false
+primary_language: en
