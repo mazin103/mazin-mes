@@ -30,6 +30,7 @@ jobs:
       - name: Run the review gate
         shell: bash
         run: |
+          mkdir -p .mes-artifacts
           set -o pipefail
           $MES_REVIEW_CMD review . --base "origin/${GITHUB_BASE_REF:-main}" | tee .mes-artifacts/review.stdout.json
       - name: Publish the review summary
