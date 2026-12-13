@@ -120,9 +120,12 @@ health checks، رصد، تنبيهات، SLO عند Standard+. `standard/11-DEV
 | ٣ | الوثائق الحالية لا ذاكرة النموذج: مصدر + إصدار + تاريخ تحقق لكل اعتمادية | `docs/doc-sources.json` · `mes docs check` |
 | ٤ | برومبت منظم: Context / Task / Constraints / Output shape | `mes task new` ثم `mes agent run --task TASK-001` |
 | ٥ | القرار الذي يخص الإنسان يُسجَّل معلّقاً ويمنع تقدّم البوابات | `mes decision request` · `mes decision resolve` |
-| ٦ | الأفعال المدمِّرة والمسارات المحمية تحتاج موافقة مسجّلة من إنسان | `docs/GUARDRAILS.md` · `mes guard check/request/approve` |
+| ٦ | كل فعل مصنَّف: `auto` (يُنفَّذ ويُسجَّل) / `notify` (يُنفَّذ ويُبلَّغ) / `approve` (يُمنع حتى موافقة إنسان مربوطة بالفعل نفسه، استخدام واحد، ٢٤ ساعة) | `docs/GUARDRAILS.md` · `mes guard check/request/approve` |
 | ٧ | بوابة قبل الدمج: تحقق + أسرار + اختبارات + مراجعة فرق بإيصال | `mes review` · `mes release-check` |
 | ٨ | كل خطأ تشغيل يصبح مهمة إصلاح ومسودة PR | `mes errors ingest` · `mes errors plan` |
+
+القواعد الجديدة تدخل **تحذيراً** في الإصدار الذي تُقدَّم فيه، وتصبح **خطأً** في الإصدار التالي (`RULE_LIFECYCLE` و`GATE_ITEM_LIFECYCLE`
+في المحقّق). فترقية MES لا تُحوّل مشروعاً قائماً إلى أحمر في يومها، ولا تُترك قاعدة جديدة صامتة للأبد.
 
 قواعد صارمة: لا تختر بديلاً عن قرار معلن في `ARCHITECTURE_DECISIONS.json` — إن كان ناقصاً أو خاطئاً فاطلبه كقرار.
 ولا تكتب واجهة طرف ثالث من الذاكرة — استرجع الوثائق الحالية أولاً وسجّل المصدر. ولا تعتبر الموافقة على فعل مدمِّر

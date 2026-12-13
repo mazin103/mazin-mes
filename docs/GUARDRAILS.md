@@ -32,6 +32,19 @@
 `terraform destroy/apply`، `kubectl delete`، `docker system prune`، النشر (`twine upload`، `npm publish`، `gh release create`)،
 `curl | sh`، وأي أمر يستهدف بيئة إنتاج.
 
+## درجات الخطر (Risk tiers)
+| الدرجة | متى | ما يحدث |
+|---|---|---|
+| `auto` | فعل قابل للتراجع وضمن النطاق وأثره صغير (قراءة، تعديل ملف مصدر، تشغيل اختبار) | يُنفَّذ ويُسجَّل في `.mes-artifacts/guard-log.jsonl` |
+| `notify` | ملحوظ لكنه قابل للتراجع (حذف فرع، `docker system prune`، تعديل `docs/doc-sources.json` أو `design-tokens.json`) | يُنفَّذ، ويُسجَّل، ويظهر تحذيراً في `mes review` |
+| `approve` | لا رجعة فيه أو أثره عالٍ (حذف بيانات، تراجع ترحيل، `force-push`، نشر، إنتاج) أو ملف حوكمة | **يُمنع** حتى يوافق إنسان باسمه على نفس الفعل |
+
+الموافقة مربوطة بالفعل نفسه: الفاعل، الأداة، الهدف، بصمة المعاملات (`params_sha256`)، وقت الإنشاء،
+مدة الصلاحية (٢٤ ساعة افتراضياً)، و**استخدام واحد** (`--uses` لزيادتها عند الحاجة). فموافقة على
+`alembic downgrade -1` لا تُجيز `rm -rf /data`، ولا تُعاد استخدامها.
+
+`guard_mode` مفتاح للطوارئ فقط: `enforce` (افتراضي، يطبّق الدرجات) / `warn` (يخفّض `approve` إلى `notify`) / `off`.
+
 ## الأوامر
 ```bash
 mes guard check . --action "git push --force"         # هل مسموح؟ (يخرج 1 لو ممنوع)
@@ -45,5 +58,6 @@ mes decision resolve DEC-001 --choice B --by "Mazin"
 
 ## العلاقة بالبوابات
 - قرار معلّق `blocking: true` يمنع `mes gate advance` حتى يُحسم.
-- `mes review` يحذّر عند تغيير مسار محمي بلا موافقة مسجّلة.
+- `mes review` يحذّر عند تغيير ملف حوكمة بلا موافقة مسجّلة، ويذكر ملفاً يخدمه الوكيل (`doc-sources`, `design-tokens`) كإشعار لا كعائق.
+- بنود البوابات الجديدة في 3.7 (`G3-10`, `G4-UI-08`, `G5-11..G5-14`) تحذير لا خطأ حتى ترفع `mes_version` إلى 3.8.0، فترقية MES لا تُحوّل مشروعاً قائماً إلى أحمر في يومها.
 - `mes release-check` لا يمر بلا مراجعة حديثة (`mes review`) على نفس الـcommit.

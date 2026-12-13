@@ -42,6 +42,12 @@ check_guardrails_doc = _impl.check_guardrails_doc
 check_task_briefs = _impl.check_task_briefs
 collect_v37_findings = _impl.collect_v37_findings
 declared_runtime_dependencies = _impl.declared_runtime_dependencies
+check_v37_guardrails = _impl.check_v37_guardrails
+apply_rule_lifecycle = _impl.apply_rule_lifecycle
+gate_item_is_advisory = _impl.gate_item_is_advisory
+version_tuple = _impl.version_tuple
+RULE_LIFECYCLE = _impl.RULE_LIFECYCLE
+GATE_ITEM_LIFECYCLE = _impl.GATE_ITEM_LIFECYCLE
 
 
 def main(argv: list[str] | None = None) -> int:

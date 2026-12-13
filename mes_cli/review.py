@@ -123,15 +123,27 @@ def review_diff(root: Path, files: list[str], base: str = "HEAD") -> list[dict[s
                     "file": rel,
                     "text": "",
                 })
-        pattern = guardrails.protected_by(root, rel)
-        if pattern and not guardrails.find_approval(root, path=rel):
-            findings.append({
-                "severity": "warning",
-                "check": "protected-path",
-                "message": f"governed file changed ({pattern}); confirm a human approved it with `mes guard approve`",
-                "file": rel,
-                "text": "",
-            })
+        protected = guardrails.protected_by(root, rel)
+        if protected and not guardrails.find_approval(root, path=rel):
+            if protected["tier"] == "approve":
+                findings.append({
+                    "severity": "warning",
+                    "check": "protected-path",
+                    "message": (
+                        f"governance file changed ({protected['pattern']}); confirm a human approved it "
+                        "with `mes guard approve`"
+                    ),
+                    "file": rel,
+                    "text": "",
+                })
+            else:
+                findings.append({
+                    "severity": "notice",
+                    "check": "notify-tier",
+                    "message": f"agent-maintained file changed ({protected['pattern']}); recorded, no approval needed",
+                    "file": rel,
+                    "text": "",
+                })
         added = added_by_file.get(rel, [])
         if len(added) > 400:
             findings.append({
@@ -225,7 +237,10 @@ def run_review(
     diff_findings = review_diff(root, files, base)
     steps["diff"] = {"base": base, "changed_files": files, "findings": len(diff_findings)}
     for finding in diff_findings:
-        (blockers if finding["severity"] == "error" else warnings).append(finding)
+        if finding["severity"] == "error":
+            blockers.append(finding)
+        elif finding["severity"] == "warning":
+            warnings.append(finding)
 
     status = "passed" if not blockers else "failed"
     result: dict[str, Any] = {

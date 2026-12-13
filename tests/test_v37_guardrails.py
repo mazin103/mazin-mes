@@ -81,6 +81,32 @@ class ArchitectureDecisionTests(V37Base):
         self.assertEqual([f for f in findings if f["area"] == "architecture"], [])
 
 
+class RuleLifecycleTests(V37Base):
+    def test_new_rules_are_advisory_until_the_next_version(self):
+        findings = mes_validate.collect_v37_findings(self.root, "standard", "G3", self.cfg())
+        missing = [f for f in findings if f["code"] == "arch-missing"]
+        self.assertTrue(missing)
+        self.assertEqual(missing[0]["severity"], "warn")
+        self.assertIn("advisory until v3.8.0", missing[0]["grace"])
+
+        _set_cfg(self.root, mes_version="3.8.0")
+        findings = mes_validate.collect_v37_findings(self.root, "standard", "G3", self.cfg())
+        missing = [f for f in findings if f["code"] == "arch-missing"]
+        self.assertEqual(missing[0]["severity"], "error")
+        self.assertNotIn("grace", missing[0])
+
+    def test_gate_item_lifecycle_window(self):
+        self.assertEqual(mes_validate.gate_item_is_advisory("G3-10", {"mes_version": "3.7.0"}), ("3.7.0", "3.8.0"))
+        self.assertIsNone(mes_validate.gate_item_is_advisory("G3-10", {"mes_version": "3.8.0"}))
+        self.assertIsNone(mes_validate.gate_item_is_advisory("G1-01", {"mes_version": "3.7.0"}))
+
+    def test_strict_mode_keeps_advisory_findings_as_warnings(self):
+        report = mes_validate.Report()
+        mes_validate.check_v37_guardrails(self.root, report, "standard", "G3", True, "en", self.cfg())
+        self.assertEqual(report.errors, [])
+        self.assertTrue(report.warnings)
+
+
 class DesignSpecTests(V37Base):
     def test_design_tokens_spacing_and_button_states(self):
         _set_cfg(self.root, has_ui="true")
@@ -193,6 +219,42 @@ class DecisionTests(V37Base):
 
 
 class GuardTests(V37Base):
+    def test_guard_tiers_auto_notify_approve(self):
+        self.assertEqual(guardrails.check(self.root, action="pytest -q")["tier"], "auto")
+        notify = guardrails.check(self.root, action="docker system prune -f")
+        self.assertTrue(notify["allowed"])
+        self.assertEqual(notify["tier"], "notify")
+        self.assertIn("notice", notify)
+        self.assertEqual(guardrails.check(self.root, action="rm -rf build/")["tier"], "approve")
+        self.assertEqual(guardrails.check(self.root, path="mes.config.yml")["tier"], "approve")
+        maintained = guardrails.check(self.root, path="docs/doc-sources.json")
+        self.assertTrue(maintained["allowed"])
+        self.assertEqual(maintained["tier"], "notify")
+        log = (self.root / ".mes-artifacts" / "guard-log.jsonl").read_text(encoding="utf-8")
+        entries = [json.loads(line) for line in log.strip().splitlines()]
+        self.assertEqual(len(entries), 4, entries)
+        self.assertEqual({e["tier"] for e in entries}, {"notify", "approve"})
+
+    def test_guard_write_tiers_and_single_use_approval(self):
+        notify_write = guardrails.guard_write(self.root, "docs/design-tokens.json", kind="write_project_file")
+        self.assertTrue(notify_write["allowed"])
+        self.assertEqual(notify_write["tier"], "notify")
+        gate = guardrails.guard_write(self.root, "mes.config.yml", kind="write_project_file")
+        self.assertFalse(gate["allowed"])
+        self.assertEqual(gate["tier"], "approve")
+        record = guardrails.approve(self.root, gate["request_id"], "Mazin", note="reviewed the gate change")
+        self.assertEqual(record["max_uses"], 1)
+        self.assertTrue(guardrails.guard_write(self.root, "mes.config.yml")["allowed"])
+        replay = guardrails.guard_write(self.root, "mes.config.yml")
+        self.assertFalse(replay["allowed"], "a single-use approval must not authorise a second write")
+
+    def test_approval_does_not_cover_a_different_action(self):
+        guardrails.request_approval(self.root, "alembic downgrade -1", reason="revert last migration")
+        guardrails.approve(self.root, "REQ-001", "Mazin")
+        self.assertTrue(guardrails.check(self.root, action="alembic downgrade -1")["allowed"])
+        other = guardrails.check(self.root, action="rm -rf /data")
+        self.assertFalse(other["allowed"], "an approval for one action must not authorise another")
+
     def test_guard_blocks_destructive_and_protected_actions(self):
         denied = guardrails.check(self.root, action="rm -rf build/")
         self.assertFalse(denied["allowed"])
@@ -229,7 +291,8 @@ class GuardTests(V37Base):
         _set_cfg(self.root, guard_mode="warn")
         res = guardrails.check(self.root, action="git reset --hard")
         self.assertTrue(res["allowed"])
-        self.assertIn("warn", res["reason"])
+        self.assertEqual(res["tier"], "approve")
+        self.assertIn("not enforce", res["notice"])
 
 
 class ReviewGateTests(V37Base):

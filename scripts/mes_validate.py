@@ -452,8 +452,15 @@ def check_gates(root: Path, rep: Report, profile: str, current_gate: str, strict
         item_rank = gate_rank(canon_gate)
         if cur_rank >= 0 and item_rank <= cur_rank:
             total += 1
+            advisory = gate_item_is_advisory(item, cfg)
             if checked:
                 done += 1
+            elif advisory:
+                rep.warn(_msg(
+                    lang,
+                    f"{item} بند جديد في v{advisory[0]} ولم يُنجز بعد — تحذير حتى v{advisory[1]}، وبعدها يصبح إلزامياً",
+                    f"{item} is new in v{advisory[0]} and not done yet - a warning until v{advisory[1]}, then it is mandatory",
+                ))
             else:
                 rep.err(_msg(lang, f"{item} إلزامي لـ {profile} و{current_gate} مُعلَن اجتيازها لكنه غير منجز", f"{item} is mandatory for {profile} at {current_gate} but unchecked"))
 
@@ -891,6 +898,29 @@ def check_placeholders(root: Path, rep: Report, current_gate: str, strict: bool,
 
 
 ARCH_DECISION_KEYS = ("framework", "database", "auth", "deployment")
+
+# Rule lifecycle: a rule introduced in one release is advisory (warning) until the release named
+# here, then it becomes an error. The same shape serves every future rule, so a new check never
+# breaks a build the day it ships (ESLint changes its recommended set only in major releases;
+# Ruff ships new rules in opt-in preview first).
+RULE_LIFECYCLE = {
+    "arch-": ("3.7.0", "3.8.0"),
+    "tokens-": ("3.7.0", "3.8.0"),
+    "docs-sources-": ("3.7.0", "3.8.0"),
+    "guardrails-": ("3.7.0", "3.8.0"),
+}
+
+# Gate items follow the same lifecycle: an unchecked item introduced in 3.7.0 is a warning until
+# the project adopts 3.8.0, so upgrading MES never turns an existing project red overnight.
+GATE_ITEM_LIFECYCLE = {
+    "G3-10": ("3.7.0", "3.8.0"),
+    "G4-UI-08": ("3.7.0", "3.8.0"),
+    "G5-11": ("3.7.0", "3.8.0"),
+    "G5-12": ("3.7.0", "3.8.0"),
+    "G5-13": ("3.7.0", "3.8.0"),
+    "G5-14": ("3.7.0", "3.8.0"),
+    "G9-08": ("3.7.0", "3.8.0"),
+}
 DOC_SOURCE_MAX_AGE_DAYS = 180
 TASK_REQUIRED_SECTIONS = ("context", "task", "constraints", "output shape")
 GUARDRAIL_SECTION_PATTERNS = (
@@ -950,6 +980,48 @@ def declared_runtime_dependencies(root: Path) -> list[str]:
         if base and base not in names:
             names.append(base)
     return names
+
+
+def version_tuple(value: str) -> tuple[int, ...]:
+    """Return a comparable numeric tuple for a MES version string."""
+    return tuple(int(x) for x in re.findall(r"\d+", str(value))[:3])
+
+
+def _lifecycle_for(code: str) -> tuple[str, str] | None:
+    """Return the (introduced, block_from) lifecycle for a rule code, if it has one."""
+    for prefix, window in RULE_LIFECYCLE.items():
+        if code.startswith(prefix):
+            return window
+    return None
+
+
+def apply_rule_lifecycle(findings: list[dict[str, str]], project_version: str) -> list[dict[str, str]]:
+    """Downgrade errors from rules the project has not yet adopted to advisory warnings."""
+    current = version_tuple(project_version)
+    out: list[dict[str, str]] = []
+    for finding in findings:
+        window = _lifecycle_for(finding.get("code", ""))
+        if window and finding.get("severity") == "error":
+            since, block_from = window
+            if current < version_tuple(block_from):
+                finding = dict(finding)
+                finding["severity"] = "warn"
+                finding["grace"] = f"advisory until v{block_from}"
+                finding["en"] = f"{finding['en']} (advisory until v{block_from})"
+                finding["ar"] = f"{finding['ar']} (تحذير حتى v{block_from})"
+                finding["since"] = since
+        out.append(finding)
+    return out
+
+
+def gate_item_is_advisory(item_id: str, cfg: dict[str, str]) -> tuple[str, str] | None:
+    """Return (since, block_from) when a new gate item is still advisory for this project."""
+    window = GATE_ITEM_LIFECYCLE.get(item_id)
+    if not window:
+        return None
+    if version_tuple(cfg.get("mes_version", "3.0.0")) < version_tuple(window[1]):
+        return window
+    return None
 
 
 def check_arch_decisions(root: Path) -> list[dict[str, str]]:
@@ -1187,14 +1259,15 @@ def collect_v37_findings(root: Path, profile: str, current_gate: str, cfg: dict[
         if profile in ("standard", "critical"):
             findings.extend(check_guardrails_doc(root))
         findings.extend(check_task_briefs(root))
-    return findings
+    return apply_rule_lifecycle(findings, version)
 
 
 def check_v37_guardrails(root: Path, rep: Report, profile: str, current_gate: str, strict: bool, lang: str, cfg: dict[str, str]) -> None:
     """Report v3.7 guardrail findings (up-front blueprint, current docs, approvals) through the Report."""
     for finding in collect_v37_findings(root, profile, current_gate, cfg):
         text = _msg(lang, finding["ar"], finding["en"])
-        if finding.get("severity") == "error" or (strict and finding.get("severity") == "warn"):
+        grace = bool(finding.get("grace"))
+        if finding.get("severity") == "error" or (strict and finding.get("severity") == "warn" and not grace):
             rep.err(text)
         else:
             rep.warn(text)

@@ -147,6 +147,11 @@ v3.7 turns the habits of a disciplined AI-assisted developer into artifacts MES 
 | 7. CI gate with review before ship | `mes review` + `.github/workflows/mes-review.yml`, required by `release-check` | `mes review .` |
 | 8. Errors become proposed fixes | `.mes-artifacts/errors/ERR-*.json` + fix task + PR draft | `mes errors ingest` → `mes errors plan` |
 
+Guarded actions are **tiered per action**, not governed by one switch: `auto` runs and is logged, `notify` runs and is reported,
+`approve` is blocked until a named person approves that exact action (bound to actor, tool, target, parameter hash, expiry and a
+single use). New rules and gate items arrive as **warnings** in the release that introduces them and become errors in the next one,
+so upgrading never turns an existing project red overnight.
+
 ```bash
 mes arch init ./my-app && mes docs init ./my-app     # scaffold the up-front artifacts
 mes task new ./my-app "Add health endpoint" --task "GET /health returns 200" \

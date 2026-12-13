@@ -28,6 +28,19 @@ Always an approval request: deleting files or data, `DROP/TRUNCATE`, `DELETE` wi
 `git push --force`, `git reset --hard`, `git clean`, branch deletion, `terraform destroy/apply`, `kubectl delete`,
 `docker system prune`, publishing (`twine upload` / `npm publish` / `gh release create`), `curl | sh`, and anything aimed at production.
 
+## Risk tiers
+| Tier | When | What happens |
+|---|---|---|
+| `auto` | Reversible, in scope, small blast radius (read, edit a source file, run a test) | Runs, and the decision is logged to `.mes-artifacts/guard-log.jsonl` |
+| `notify` | Notable but reversible (delete a branch, `docker system prune`, edit `docs/doc-sources.json` or `design-tokens.json`) | Runs, is logged, and shows up as a warning in `mes review` |
+| `approve` | Irreversible or high impact (delete data, roll back a migration, `force-push`, publish, production) or a governance file | **Blocked** until a named person approves that exact action |
+
+An approval is bound to the action itself: actor, tool, target, parameter hash (`params_sha256`), timestamp,
+expiry (24 hours by default) and **a single use** (`--uses` to allow more). An approval for
+`alembic downgrade -1` does not authorise `rm -rf /data`, and it cannot be replayed.
+
+`guard_mode` is the escape hatch only: `enforce` (default, applies the tiers) / `warn` (downgrades `approve` to `notify`) / `off`.
+
 ## Commands
 ```bash
 mes guard check . --action "alembic downgrade -1"     # allowed? (exits 1 when blocked)

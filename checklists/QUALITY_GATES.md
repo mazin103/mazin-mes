@@ -43,7 +43,7 @@
 - [x] G3-07 [S C] اختيار الاعتماديات/التقنيات مفحوص (إصدار، دعم، ثغرات، ترخيص). — دليل: docs/ARCHITECTURE.md و docs/MES_V3_ARCHITECTURE.md و docs/DECISION_LOG.md
 - [ ] G3-08 [C] مراجعة معمارية مستقلة.
 - [x] G3-09 [S C] (إن وُجد AI) تصنيف A0–A3 وAI System Card. — دليل: docs/ARCHITECTURE.md و docs/MES_V3_ARCHITECTURE.md و docs/DECISION_LOG.md
-- [x] G3-10 [L S C] تعلن `docs/ARCHITECTURE_DECISIONS.json` القرارات الأربعة (framework/database/auth/deployment) بمبرر وجهة اعتماد **قبل** أول سطر كود. — دليل: docs/ARCHITECTURE_DECISIONS.json و mes_cli/blueprint.py
+- [x] G3-10 [S C] تعلن `docs/ARCHITECTURE_DECISIONS.json` القرارات الأربعة (framework/database/auth/deployment) بمبرر وجهة اعتماد **قبل** أول سطر كود. — دليل: docs/ARCHITECTURE_DECISIONS.json و mes_cli/blueprint.py
 
 ## G3b — Extensibility & Integration Contracts
 - [x] G3B-01 [L S C] يذكر `docs/contracts-index.json` جدول نقاط التكامل أو يعلن `"standalone": true`. — دليل: docs/contracts-index.json و docs/ARCHITECTURE.md#boundaries
@@ -89,9 +89,9 @@
 - [x] G5-08 [S C] CHANGELOG ووثائق التشغيل/README محدثة. — دليل: .github/workflows/ci.yml و tests/ و CHANGELOG.md و docs/TRACEABILITY_MATRIX.md
 - [x] G5-09 [S C] التتبع محدّث (متطلب ← مكوّن ← اختبار). — دليل: .github/workflows/ci.yml و tests/ و CHANGELOG.md و docs/TRACEABILITY_MATRIX.md
 - [ ] G5-10 [C] التزامات موقّعة/حماية فروع صارمة.
-- [x] G5-11 [L S C] يغطي `docs/doc-sources.json` كل اعتمادية تشغيل بمصدر وثائق حالي (إصدار + رابط + تاريخ تحقق). — دليل: docs/doc-sources.json و mes_cli/blueprint.py
+- [x] G5-11 [S C] يغطي `docs/doc-sources.json` كل اعتمادية تشغيل بمصدر وثائق حالي (إصدار + رابط + تاريخ تحقق). — دليل: docs/doc-sources.json و mes_cli/blueprint.py
 - [x] G5-12 [L S C] كل عمل للوكيل يبدأ بملف مهمة منظم (Context/Task/Constraints/Output shape) ويُفحص بـ`mes task lint`. — دليل: docs/templates/TASK_BRIEF.md و mes_cli/tasks.py
-- [x] G5-13 [L S C] يعلن `docs/GUARDRAILS.md` المسارات المحمية وجهات الموافقة والأفعال المدمِّرة، ويفرضها `mes guard`. — دليل: docs/GUARDRAILS.md و mes_cli/guardrails.py
+- [x] G5-13 [S C] يعلن `docs/GUARDRAILS.md` المسارات المحمية وجهات الموافقة والأفعال المدمِّرة، ويفرضها `mes guard`. — دليل: docs/GUARDRAILS.md و mes_cli/guardrails.py
 - [x] G5-14 [S C] CI يشغّل `mes review` على كل Pull Request ويُنشر تقرير المراجعة كأثر. — دليل: .github/workflows/mes-review.yml و mes_cli/review.py
 
 ## G5b — Layer Implementation (Backend / Frontend / Database)

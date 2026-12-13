@@ -19,7 +19,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from mes_cli import __version__, blueprint, enterprise, errors_ops, guardrails, spec_ops, tasks, v35_ops, validate as mes_validate
+from mes_cli import (
+    __version__,
+    blueprint,
+    enterprise,
+    errors_ops,
+    guardrails,
+    spec_ops,
+    tasks,
+    v35_ops,
+    validate as mes_validate,
+)
 from mes_cli.resources import configure_utf8, resolve_mes_home
 
 IGNORE = {
@@ -832,7 +842,9 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("path", type=Path)
     tr.add_argument("--cmd", dest="test_cmd", default=None, help="Explicit test command (defaults to test_command in test-plan.json)")
 
-    bp = sub.add_parser("arch", help="Check or scaffold the up-front architecture decisions (framework/database/auth/deployment)")
+    bp = sub.add_parser(
+        "arch", help="Check or scaffold the up-front architecture decisions (framework/database/auth/deployment)",
+    )
     bpsub = bp.add_subparsers(dest="arch_cmd", required=True)
     bpc = bpsub.add_parser("check", help="Validate docs/ARCHITECTURE_DECISIONS.json")
     bpc.add_argument("path", nargs="?", type=Path, default=Path("."))
@@ -910,6 +922,7 @@ def main(argv: list[str] | None = None) -> int:
     gdapp.add_argument("--by", required=True, help="Name of the person approving")
     gdapp.add_argument("--note", default="")
     gdapp.add_argument("--deny", action="store_true")
+    gdapp.add_argument("--uses", type=int, default=None, help="How many times this approval may be used (default 1)")
     gdpen = gdsub.add_parser("pending", help="List approval requests awaiting a human")
     gdpen.add_argument("path", nargs="?", type=Path, default=Path("."))
     gdscan = gdsub.add_parser("scan", help="Scan scripts and workflows for destructive command literals")
@@ -1189,7 +1202,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.guard_cmd == "approve":
             print(json.dumps(guardrails.approve(
-                args.path, args.request_id, args.by, note=args.note, deny=args.deny,
+                args.path, args.request_id, args.by, note=args.note, deny=args.deny, max_uses=args.uses,
             ), indent=2, ensure_ascii=False))
             return 0
         if args.guard_cmd == "pending":
@@ -1322,9 +1335,19 @@ def main(argv: list[str] | None = None) -> int:
         review_res = mes_review.review_status(args.path)
         review_failed = not review_res.get("current")
         if review_failed:
-            blockers.append({"severity": "high", "check": "review-gate", "message": review_res.get("reason", "review missing or stale"), "file": ".mes-artifacts/review.json"})
+            blockers.append({
+                "severity": "high",
+                "check": "review-gate",
+                "message": review_res.get("reason", "review missing or stale"),
+                "file": ".mes-artifacts/review.json",
+            })
         blocked = bool(blockers) or strict_failed or ratchet_failed or review_failed
-        print("RELEASE REVIEW: " + ("BLOCKED — resolve high-severity, strict MES, review-gate, or ratchet findings." if blocked else "PRELIMINARY PASS — human approval and project-specific tests still required."))
+        verdict = (
+            "BLOCKED — resolve high-severity, strict MES, review-gate, or ratchet findings."
+            if blocked else
+            "PRELIMINARY PASS — human approval and project-specific tests still required."
+        )
+        print("RELEASE REVIEW: " + verdict)
         for b in blockers[:10]:
             print(f" - [{b['check']}] {b['message']} ({b['file']})")
         print("Verify tests, build, backups, rollback, privacy, licensing, monitoring, and deployment approval before release.")

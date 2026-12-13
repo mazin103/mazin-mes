@@ -1,15 +1,23 @@
 # Copyright (c) 2026 Mazin Mohamed
 # SPDX-License-Identifier: MIT
 
-"""Human-in-the-loop guardrails: pending decisions and approval for destructive or protected actions.
+"""Human-in-the-loop guardrails: pending decisions and risk-tiered approval for agent actions.
 
 Two rules the standard states in prose and this module enforces mechanically:
 
 * A decision that belongs to the human (auth model, database engine, anything irreversible) is
   recorded as a pending ``DEC-###`` request. Gates cannot advance while a blocking request is open.
-* Anything that can delete or overwrite something important needs an explicit approval record
-  created by a person (``mes guard approve``). An agent can request an approval; it can never
-  grant one.
+* Every guarded action is classified into one of three tiers before it runs:
+
+  ``auto``    reversible, in scope, small blast radius - runs, and the decision is logged.
+  ``notify``  notable but reversible - runs, and the human is told (review shows it as a warning).
+  ``approve`` irreversible, high impact, or a governance file - blocked until a named person
+              approves that exact action.
+
+Tiering follows the risk of the individual action rather than one policy for the whole agent, so a
+human is asked about the decisions that are actually theirs instead of rubber-stamping every write.
+An approval is bound to the exact action (actor, tool, target, normalised parameters, timestamp,
+expiry, single use) so it cannot be replayed for a different one.
 """
 from __future__ import annotations
 
@@ -26,19 +34,19 @@ from mes_cli import validate as mes_validate
 
 DECISIONS_DIR = Path(".mes-artifacts") / "decisions"
 APPROVALS_DIR = Path(".mes-artifacts") / "approvals"
+GUARD_LOG = Path(".mes-artifacts") / "guard-log.jsonl"
 DECISION_LOG = Path("docs") / "DECISION_LOG.md"
 
-PROTECTED_PATHS = (
+TIERS = ("auto", "notify", "approve")
+
+# Governance files: the human owns them, so an agent needs an approval to touch them.
+PROTECTED_APPROVE = (
     "mes.config.yml",
     "AGENTS.md",
     "SECURITY.md",
     "checklists/QUALITY_GATES.md",
     "docs/DECISION_LOG.md",
     "docs/ARCHITECTURE_DECISIONS.json",
-    "docs/doc-sources.json",
-    "docs/design-tokens.json",
-    "docs/openapi.json",
-    "docs/handover-manifest.json",
     "docs/GUARDRAILS.md",
     "docs/specs/*",
     ".github/workflows/*",
@@ -47,28 +55,38 @@ PROTECTED_PATHS = (
     "prisma/migrations/*",
 )
 
+# Descriptive artifacts the agent is expected to keep current: record the change, do not block it.
+PROTECTED_NOTIFY = (
+    "docs/doc-sources.json",
+    "docs/design-tokens.json",
+    "docs/openapi.json",
+    "docs/handover-manifest.json",
+    "docs/TRACEABILITY_MATRIX.md",
+    "docs/PROJECT_STATUS.md",
+)
+
 DESTRUCTIVE_PATTERNS = (
-    ("recursive-delete", re.compile(r"\brm\s+-[A-Za-z]*[rR][A-Za-z]*[fF]?\b"), "high"),
-    ("windows-recursive-delete", re.compile(r"\bRemove-Item\b[^\n]*-Recurse", re.IGNORECASE), "high"),
-    ("force-push", re.compile(r"\bgit\s+push\b[^\n]*(?:--force\b|\s-f\b)"), "high"),
-    ("hard-reset", re.compile(r"\bgit\s+reset\s+--hard\b"), "high"),
-    ("worktree-clean", re.compile(r"\bgit\s+clean\s+-[A-Za-z]*[fd]"), "high"),
-    ("branch-delete", re.compile(r"\bgit\s+branch\s+-D\b"), "medium"),
-    ("sql-drop", re.compile(r"\b(?:DROP|TRUNCATE)\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)\b", re.IGNORECASE), "high"),
-    ("sql-delete-all", re.compile(r"\bDELETE\s+FROM\s+[\w.\"]+\s*(?:;|$)", re.IGNORECASE | re.MULTILINE), "high"),
+    ("recursive-delete", re.compile(r"\brm\s+-[A-Za-z]*[rR][A-Za-z]*[fF]?\b"), "approve"),
+    ("windows-recursive-delete", re.compile(r"\bRemove-Item\b[^\n]*-Recurse", re.IGNORECASE), "approve"),
+    ("force-push", re.compile(r"\bgit\s+push\b[^\n]*(?:--force\b|\s-f\b)"), "approve"),
+    ("hard-reset", re.compile(r"\bgit\s+reset\s+--hard\b"), "approve"),
+    ("worktree-clean", re.compile(r"\bgit\s+clean\s+-[A-Za-z]*[fd]"), "approve"),
+    ("branch-delete", re.compile(r"\bgit\s+branch\s+-D\b"), "notify"),
+    ("sql-drop", re.compile(r"\b(?:DROP|TRUNCATE)\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)\b", re.IGNORECASE), "approve"),
+    ("sql-delete-all", re.compile(r"\bDELETE\s+FROM\s+[\w.\"]+\s*(?:;|$)", re.IGNORECASE | re.MULTILINE), "approve"),
     ("migration-rollback", re.compile(
         r"\b(?:alembic\s+downgrade|flyway\s+undo|prisma\s+migrate\s+reset|knex\s+migrate:rollback|rake\s+db:drop)\b",
-        re.IGNORECASE), "high"),
+        re.IGNORECASE), "approve"),
     ("infra-destroy", re.compile(
         r"\b(?:terraform\s+(?:destroy|apply)|pulumi\s+destroy|kubectl\s+delete|helm\s+uninstall)\b",
-        re.IGNORECASE), "high"),
-    ("docker-prune", re.compile(r"\bdocker\s+(?:system\s+prune|volume\s+rm)\b", re.IGNORECASE), "medium"),
+        re.IGNORECASE), "approve"),
+    ("docker-prune", re.compile(r"\bdocker\s+(?:system\s+prune|volume\s+rm)\b", re.IGNORECASE), "notify"),
     ("publish-release", re.compile(
         r"\b(?:twine\s+upload|npm\s+publish|cargo\s+publish|gh\s+release\s+create|docker\s+push)\b",
-        re.IGNORECASE), "high"),
-    ("remote-script-exec", re.compile(r"\bcurl\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b", re.IGNORECASE), "high"),
-    ("permission-blast", re.compile(r"\bchmod\s+-R\s+777\b"), "medium"),
-    ("production-target", re.compile(r"--(?:env|environment|target)[= ]prod", re.IGNORECASE), "high"),
+        re.IGNORECASE), "approve"),
+    ("remote-script-exec", re.compile(r"\bcurl\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b", re.IGNORECASE), "approve"),
+    ("permission-blast", re.compile(r"\bchmod\s+-R\s+777\b"), "notify"),
+    ("production-target", re.compile(r"--(?:env|environment|target)[= ]prod", re.IGNORECASE), "approve"),
 )
 
 SCAN_SUFFIXES = {".py", ".sh", ".ps1", ".bat", ".js", ".ts", ".mjs", ".cjs", ".yml", ".yaml", ".toml", ".sql", ".mk"}
@@ -106,6 +124,16 @@ def _write_json(path: Path, data: dict[str, Any]) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _log_decision(root: Path, entry: dict[str, Any]) -> None:
+    """Append one guard decision to the audit log (actor, tier, target, outcome, timestamp)."""
+    root = root.resolve()
+    path = root / GUARD_LOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"at": _now().isoformat(), **entry}
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def policy(root: Path) -> dict[str, Any]:
     """Return the effective guard policy: defaults overridden by mes.config.yml."""
     cfg: dict[str, str] = {}
@@ -115,12 +143,14 @@ def policy(root: Path) -> dict[str, Any]:
     mode = (cfg.get("guard_mode") or "enforce").strip().lower()
     if mode not in ("enforce", "warn", "off"):
         mode = "enforce"
-    extra = [p.strip() for p in (cfg.get("guard_protected_paths") or "").split(",") if p.strip()]
+    approve_extra = [p.strip() for p in (cfg.get("guard_protected_paths") or "").split(",") if p.strip()]
+    notify_extra = [p.strip() for p in (cfg.get("guard_notify_paths") or "").split(",") if p.strip()]
     ttl_raw = (cfg.get("guard_approval_ttl_hours") or "").strip()
     ttl = int(ttl_raw) if ttl_raw.isdigit() and int(ttl_raw) > 0 else DEFAULT_TTL_HOURS
     return {
         "mode": mode,
-        "protected_paths": list(PROTECTED_PATHS) + extra,
+        "approve_paths": list(PROTECTED_APPROVE) + approve_extra,
+        "notify_paths": list(PROTECTED_NOTIFY) + notify_extra,
         "approval_ttl_hours": ttl,
     }
 
@@ -132,21 +162,35 @@ def fingerprint(text: str) -> str:
 
 
 def classify_action(action: str) -> list[dict[str, str]]:
-    """Return the destructive patterns an action string matches."""
+    """Return the destructive patterns an action string matches, with the tier each one needs."""
     matches: list[dict[str, str]] = []
-    for name, pattern, risk in DESTRUCTIVE_PATTERNS:
+    for name, pattern, tier in DESTRUCTIVE_PATTERNS:
         found = pattern.search(action or "")
         if found:
-            matches.append({"pattern": name, "risk": risk, "match": found.group(0)[:120]})
+            matches.append({"pattern": name, "tier": tier, "match": found.group(0)[:120]})
     return matches
 
 
-def protected_by(root: Path, rel_path: str) -> str | None:
-    """Return the protected-path pattern a relative path matches, if any."""
+def tier_for_action(action: str) -> str:
+    """Return the tier an action string needs (approve wins over notify, auto when nothing matches)."""
+    matches = classify_action(action)
+    if any(m["tier"] == "approve" for m in matches):
+        return "approve"
+    if matches:
+        return "notify"
+    return "auto"
+
+
+def protected_by(root: Path, rel_path: str) -> dict[str, str] | None:
+    """Return the protected-path pattern a relative path matches and the tier it needs."""
     rel = Path(rel_path).as_posix().lstrip("./")
-    for pattern in policy(root)["protected_paths"]:
+    pol = policy(root)
+    for pattern in pol["approve_paths"]:
         if fnmatch.fnmatch(rel, pattern) or rel == pattern:
-            return pattern
+            return {"pattern": pattern, "tier": "approve"}
+    for pattern in pol["notify_paths"]:
+        if fnmatch.fnmatch(rel, pattern) or rel == pattern:
+            return {"pattern": pattern, "tier": "notify"}
     return None
 
 
@@ -164,8 +208,10 @@ def _approvals(root: Path) -> list[dict[str, Any]]:
 
 
 def _is_live(record: dict[str, Any]) -> bool:
-    """Return whether an approval is approved and has not expired."""
+    """Return whether an approval is approved, unexpired and not used up."""
     if record.get("status") != "approved":
+        return False
+    if int(record.get("uses", 0)) >= int(record.get("max_uses", 1)):
         return False
     expires = record.get("expires_at")
     if not expires:
@@ -190,6 +236,13 @@ def find_approval(root: Path, action: str | None = None, path: str | None = None
     return None
 
 
+def _consume(root: Path, record: dict[str, Any]) -> None:
+    """Count one use of an approval so a single-use authorisation cannot be replayed."""
+    record["uses"] = int(record.get("uses", 0)) + 1
+    record["last_used_at"] = _now().isoformat()
+    _write_json(root.resolve() / APPROVALS_DIR / f"{record['id']}.json", record)
+
+
 def _next_request_id(root: Path) -> str:
     """Return the next free REQ-### identifier."""
     folder = root.resolve() / APPROVALS_DIR
@@ -203,6 +256,8 @@ def request_approval(
     reason: str = "",
     requested_by: str = "agent",
     path: str | None = None,
+    tier: str | None = None,
+    max_uses: int = 1,
 ) -> dict[str, Any]:
     """Record a pending approval request (idempotent per action fingerprint) and return it."""
     root = root.resolve()
@@ -210,11 +265,17 @@ def request_approval(
     for record in _approvals(root):
         if record.get("status") == "pending" and record.get("fingerprint") == action_fp:
             return record
+    resolved_tier = tier or tier_for_action(action)
+    if resolved_tier not in TIERS or resolved_tier == "auto":
+        resolved_tier = "approve"
     request_id = _next_request_id(root)
     record = {
         "id": request_id,
+        "tier": resolved_tier,
         "action": action.strip(),
         "fingerprint": action_fp,
+        "params_sha256": hashlib.sha256(action.strip().encode("utf-8")).hexdigest()[:16],
+        "tool": "mes-guard",
         "path": Path(path).as_posix() if path else "",
         "reason": reason.strip(),
         "requested_by": requested_by.strip() or "agent",
@@ -224,12 +285,23 @@ def request_approval(
         "decided_at": "",
         "note": "",
         "expires_at": "",
+        "uses": 0,
+        "max_uses": max(1, int(max_uses)),
     }
     _write_json(root / APPROVALS_DIR / f"{request_id}.json", record)
+    _log_decision(root, {"tier": resolved_tier, "target": record["path"] or record["action"],
+                         "decision": "requested", "request_id": request_id, "actor": record["requested_by"]})
     return record
 
 
-def approve(root: Path, request_id: str, by: str, note: str = "", deny: bool = False) -> dict[str, Any]:
+def approve(
+    root: Path,
+    request_id: str,
+    by: str,
+    note: str = "",
+    deny: bool = False,
+    max_uses: int | None = None,
+) -> dict[str, Any]:
     """Record a human decision on an approval request."""
     if not by.strip():
         raise ValueError("An approval must name the person who granted it (--by).")
@@ -245,8 +317,13 @@ def approve(root: Path, request_id: str, by: str, note: str = "", deny: bool = F
         "decided_at": _now().isoformat(),
         "note": note.strip(),
         "expires_at": "" if deny else (_now() + timedelta(hours=ttl)).isoformat(),
+        "uses": 0,
+        "max_uses": max(1, int(max_uses if max_uses is not None else record.get("max_uses", 1))),
     })
     _write_json(path, record)
+    _log_decision(root, {"tier": record.get("tier", "approve"), "target": record.get("path") or record.get("action"),
+                         "decision": "denied" if deny else "approved", "request_id": record["id"],
+                         "actor": by.strip()})
     return record
 
 
@@ -255,32 +332,41 @@ def pending_requests(root: Path) -> list[dict[str, Any]]:
     return [r for r in _approvals(root) if r.get("status") == "pending"]
 
 
-def check(root: Path, action: str = "", path: str | None = None) -> dict[str, Any]:
+def check(root: Path, action: str = "", path: str | None = None, actor: str = "cli") -> dict[str, Any]:
     """Decide whether an action or protected-path write is allowed under the guard policy."""
     root = root.resolve()
     pol = policy(root)
-    if pol["mode"] == "off":
-        return {"allowed": True, "mode": "off", "matches": [], "protected_path": None}
     matches = classify_action(action) if action else []
     protected = protected_by(root, path) if path else None
-    if not matches and not protected:
-        return {"allowed": True, "mode": pol["mode"], "matches": [], "protected_path": None}
+    tiers = [m["tier"] for m in matches] + ([protected["tier"]] if protected else [])
+    tier = "approve" if "approve" in tiers else ("notify" if tiers else "auto")
+    if pol["mode"] == "off":
+        return {"allowed": True, "mode": "off", "tier": "auto", "matches": [], "protected_path": None}
+    if tier == "auto":
+        return {"allowed": True, "mode": pol["mode"], "tier": "auto", "matches": [], "protected_path": None}
+
     approval = find_approval(root, action=action or None, path=path)
-    risk = "high" if any(m["risk"] == "high" for m in matches) else ("medium" if matches else "high")
     result: dict[str, Any] = {
-        "allowed": bool(approval) or pol["mode"] != "enforce",
+        "allowed": True,
         "mode": pol["mode"],
-        "risk": risk,
+        "tier": tier,
         "matches": matches,
-        "protected_path": protected,
+        "protected_path": protected["pattern"] if protected else None,
         "approval": approval.get("id") if approval else None,
     }
-    if not approval:
-        result["reason"] = (
-            "destructive or protected action without a recorded human approval"
-            if pol["mode"] == "enforce" else
-            "destructive or protected action flagged; guard_mode=warn so it was not blocked"
-        )
+    if approval:
+        result["remaining_uses"] = max(0, int(approval.get("max_uses", 1)) - int(approval.get("uses", 0)))
+        result["notice"] = f"covered by approval {approval['id']}"
+    elif tier == "notify":
+        result["notice"] = "notify tier: allowed, and the change is recorded for the human"
+    elif pol["mode"] == "enforce":
+        result["allowed"] = False
+        result["reason"] = "approve tier without a recorded human approval"
+    else:
+        result["notice"] = "guard_mode is not enforce: the action is allowed but recorded"
+    _log_decision(root, {"tier": tier, "target": Path(path).as_posix() if path else action.strip(),
+                         "decision": "allowed" if result["allowed"] else "blocked", "actor": actor,
+                         "approval": result.get("approval")})
     return result
 
 
@@ -289,36 +375,55 @@ def guard_write(root: Path, rel_path: str, kind: str = "write", requested_by: st
     root = root.resolve()
     protected = protected_by(root, rel_path)
     if protected is None:
-        return {"allowed": True, "path": rel_path}
+        return {"allowed": True, "path": rel_path, "tier": "auto"}
     approval = find_approval(root, path=rel_path)
     if approval:
-        return {"allowed": True, "path": rel_path, "approval": approval.get("id"), "protected_by": protected}
+        _consume(root, approval)
+        _log_decision(root, {"tier": protected["tier"], "target": rel_path, "decision": "allowed",
+                             "actor": requested_by, "approval": approval["id"]})
+        return {"allowed": True, "path": rel_path, "tier": protected["tier"], "approval": approval["id"],
+                "protected_by": protected["pattern"]}
+    if protected["tier"] == "notify":
+        _log_decision(root, {"tier": "notify", "target": rel_path, "decision": "allowed", "actor": requested_by})
+        return {
+            "allowed": True,
+            "path": rel_path,
+            "tier": "notify",
+            "protected_by": protected["pattern"],
+            "notice": (
+                "notify tier: the write is recorded in .mes-artifacts/guard-log.jsonl "
+                "and shows up in `mes review`"
+            ),
+        }
     record = request_approval(
         root,
         action=f"{kind} protected path: {rel_path}",
         reason=f"{kind} on {rel_path}",
         requested_by=requested_by,
         path=rel_path,
+        tier="approve",
     )
     pol = policy(root)
     if pol["mode"] != "enforce":
         return {
             "allowed": True,
             "path": rel_path,
-            "protected_by": protected,
+            "tier": "approve",
+            "protected_by": protected["pattern"],
             "request_id": record["id"],
-            "warning": "guard_mode is not enforce; the write was allowed but the request is logged",
+            "warning": "guard_mode is not enforce; the write was allowed but the request is recorded",
         }
     return {
         "allowed": False,
         "status": "approval_required",
         "path": rel_path,
-        "protected_by": protected,
+        "tier": "approve",
+        "protected_by": protected["pattern"],
         "request_id": record["id"],
         "how_to_approve": f'mes guard approve {record["id"]} --by "<your name>"',
         "note": (
-            "A protected file cannot be changed by an agent alone. "
-            "The human runs the approve command, then the write can be retried."
+            "A governance file cannot be changed by an agent alone. The human runs the approve command, "
+            "then the write can be retried once."
         ),
     }
 
@@ -340,13 +445,13 @@ def scan(root: Path) -> dict[str, Any]:
         except OSError:
             continue
         for number, line in enumerate(lines, start=1):
-            for name, pattern, risk in DESTRUCTIVE_PATTERNS:
+            for name, pattern, tier in DESTRUCTIVE_PATTERNS:
                 if pattern.search(line):
                     findings.append({
                         "file": rel.as_posix(),
                         "line": number,
                         "pattern": name,
-                        "risk": risk,
+                        "tier": tier,
                         "text": line.strip()[:160],
                     })
                     break

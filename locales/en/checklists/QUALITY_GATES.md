@@ -43,7 +43,7 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G3-07 [S C] Dependencies and tech choices vetted (version, support, vulnerabilities, license).
 - [ ] G3-08 [C] Independent architecture review completed.
 - [ ] G3-09 [S C] (If AI is used) A0–A3 classification and AI System Card completed.
-- [ ] G3-10 [L S C] `docs/ARCHITECTURE_DECISIONS.json` declares framework/database/auth/deployment with rationale and approver **before** the first line of code.
+- [ ] G3-10 [S C] `docs/ARCHITECTURE_DECISIONS.json` declares framework/database/auth/deployment with rationale and approver **before** the first line of code.
 
 ## G3b — Extensibility & Integration Contracts
 - [ ] G3B-01 [L S C] `docs/contracts-index.json` documents the integration table or declares `"standalone": true`.
@@ -89,9 +89,9 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G5-08 [S C] CHANGELOG and operations/README docs updated.
 - [ ] G5-09 [S C] Traceability updated (Requirement → Component → Test).
 - [ ] G5-10 [C] Signed commits and strict branch protection enforced.
-- [ ] G5-11 [L S C] `docs/doc-sources.json` covers every runtime dependency with a current doc source (version + URL + checked date).
+- [ ] G5-11 [S C] `docs/doc-sources.json` covers every runtime dependency with a current doc source (version + URL + checked date).
 - [ ] G5-12 [L S C] Every agent task starts from a structured brief (Context/Task/Constraints/Output shape) checked by `mes task lint`.
-- [ ] G5-13 [L S C] `docs/GUARDRAILS.md` declares protected paths, approval owners and destructive actions, enforced by `mes guard`.
+- [ ] G5-13 [S C] `docs/GUARDRAILS.md` declares protected paths, approval owners and destructive actions, enforced by `mes guard`.
 - [ ] G5-14 [S C] CI runs `mes review` on every pull request and publishes the review artifact.
 
 ## G5b — Layer Implementation (Backend / Frontend / Database)
