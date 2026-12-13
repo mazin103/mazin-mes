@@ -1,0 +1,15 @@
+{
+  "schema": "mes-doc-sources/v1",
+  "project": "TODO",
+  "policy": "قبل أي استدعاء لواجهة طرف ثالث: استرجع الوثائق الحالية (MCP أو الموقع الرسمي)، وسجّل المصدر والإصدار هنا. لا تعتمد على ذاكرة النموذج.",
+  "checked_at": "YYYY-MM-DD",
+  "sources": [
+    {
+      "name": "TODO-dependency",
+      "version": "TODO",
+      "docs_url": "https://example.com/docs",
+      "retrieved_via": "mcp",
+      "checked_at": "YYYY-MM-DD"
+    }
+  ]
+}

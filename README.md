@@ -120,9 +120,41 @@ mes portfolio ./services --discover
 | `mes score <dir> [--save-baseline] [--ratchet]` | Heuristic quality score (`0–100`) with regression ratchet |
 | `mes report <dir>` | Save `.mes-artifacts/audit-report.md` and `audit-report.json` |
 | `mes dashboard <dir>` | Generate XSS-escaped `.mes-artifacts/dashboard.html` |
-| `mes release-check <dir>` | Block release on high/critical findings, strict gate failures, or score regression |
-| `mes agent run <dir> --goal "..." [--provider auto\|gemini\|deepseek\|openai\|anthropic\|openai-compatible] [--worktree] [--mcp-config FILE] [--allow-checks]` | Run bounded autonomous agent loop (with retries, token tracking, search, git diff, worktree, stdio MCP tools, JSON run log) |
+| `mes arch check \| init <dir>` | Validate or scaffold `docs/ARCHITECTURE_DECISIONS.json`: framework, database, auth and deployment decided before code (`G3`) |
+| `mes ui check \| init <dir>` | Validate the design spec: WCAG contrast report, spacing scale, radius and button states (`G4-UI`) |
+| `mes docs check \| init <dir>` | Require a current documentation source per dependency in `docs/doc-sources.json` (`G5`) |
+| `mes task new \| lint \| list <dir> ...` | Structured task briefs (Context/Task/Constraints/Output shape) and the prompt built from one |
+| `mes decision request \| list \| resolve <dir> ...` | Decisions that stay with the human; a pending blocking decision stops `gate advance` |
+| `mes guard check \| request \| approve \| pending \| scan <dir> ...` | Approval gate for destructive actions and protected files: an agent can request, only a person can approve |
+| `mes review <dir> [--base origin/main] [--cmd "..."] [--skip-tests]` | Pre-ship review: strict validation + secrets + tests + diff review, recorded with a `REVIEW` receipt |
+| `mes errors ingest \| list \| plan \| resolve <dir> ...` | Normalize runtime errors, dedupe by fingerprint, and turn one into a fix task plus a PR draft |
+| `mes release-check <dir>` | Block release on high/critical findings, strict gate failures, review-gate gaps, or score regression |
+| `mes agent run <dir> [--task TASK-001] --goal "..." [--provider auto\|gemini\|deepseek\|openai\|anthropic\|openai-compatible] [--worktree] [--mcp-config FILE] [--allow-checks]` | Run bounded autonomous agent loop (with retries, token tracking, search, git diff, worktree, stdio MCP tools, JSON run log) |
 | `mes agent list \| diff \| apply \| cleanup <dir>` | Inspect, merge, and clean up isolated agent git worktrees |
+
+### Guardrails (v3.7): eight practices the tool actually enforces
+
+v3.7 turns the habits of a disciplined AI-assisted developer into artifacts MES checks, so the rule survives even when the agent forgets it.
+
+| Practice | Artifact it lives in | Command |
+|---|---|---|
+| 1. Architecture decided before code | `docs/ARCHITECTURE_DECISIONS.json` (framework, database, auth, deployment) | `mes arch init` · `mes arch check` |
+| 2. Design spec before screens | `docs/design-tokens.json` (contrast, spacing scale, radius, button states) | `mes ui init` · `mes ui check` |
+| 3. Current docs, not model memory | `docs/doc-sources.json` (source + version + checked date per dependency) | `mes docs init` · `mes docs check` |
+| 4. Structured prompts | `.mes-artifacts/tasks/TASK-*.md` (Context / Task / Constraints / Output shape) | `mes task new` → `mes agent run --task TASK-001` |
+| 5. Decisions go back to the human | `.mes-artifacts/decisions/DEC-*.json`; blocks `mes gate advance` | `mes decision request` · `mes decision resolve` |
+| 6. Approval for destructive work | `docs/GUARDRAILS.md` + `.mes-artifacts/approvals/REQ-*.json` | `mes guard check` · `request` · `approve` |
+| 7. CI gate with review before ship | `mes review` + `.github/workflows/mes-review.yml`, required by `release-check` | `mes review .` |
+| 8. Errors become proposed fixes | `.mes-artifacts/errors/ERR-*.json` + fix task + PR draft | `mes errors ingest` → `mes errors plan` |
+
+```bash
+mes arch init ./my-app && mes docs init ./my-app     # scaffold the up-front artifacts
+mes task new ./my-app "Add health endpoint" --task "GET /health returns 200" \
+  --context "app.py serves one route" --constraints "no new dependencies" \
+  --output-shape "endpoint + test" --done-when "pytest tests/test_health.py passes"
+mes guard check ./my-app --action "alembic downgrade -1"     # exits 1 until a human approves
+mes review ./my-app --base origin/main                        # what CI runs on every pull request
+```
 
 ---
 

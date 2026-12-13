@@ -1,0 +1,48 @@
+name: MES Review Gate
+
+on:
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MES
+        shell: bash
+        run: |
+          if [ -d mes_cli ]; then
+            echo "MES_REVIEW_CMD=python -X utf8 -m mes_cli.cli" >> "$GITHUB_ENV"
+          else
+            python -m pip install --upgrade pip
+            python -m pip install mazin-mes
+            echo "MES_REVIEW_CMD=mes" >> "$GITHUB_ENV"
+          fi
+      - name: Run the review gate
+        shell: bash
+        run: |
+          set -o pipefail
+          $MES_REVIEW_CMD review . --base "origin/${GITHUB_BASE_REF:-main}" | tee .mes-artifacts/review.stdout.json
+      - name: Publish the review summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f .mes-artifacts/review.md ]; then cat .mes-artifacts/review.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mes-review
+          path: |
+            .mes-artifacts/review.json
+            .mes-artifacts/review.md
+          if-no-files-found: warn

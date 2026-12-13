@@ -83,6 +83,17 @@ mes portfolio ./projects --discover --github-summary
 
 # تشغيل الوكيل المقيّد (مع خوادم MCP اختيارية) في شجرة معزولة ثم معاينة ودمج التغييرات
 mes agent run ./my-app --goal "Implement FR-001 with tests" --provider gemini --worktree --mcp-config mcp_config.json --allow-checks
+mes agent run ./my-app --task TASK-001 --worktree   # البرومبت يُبنى من ملف مهمة منظم
+
+# ضوابط 3.7: قرارات قبل الكود، تصميم قبل الشاشات، وثائق حالية، مهام منظمة، قرارات للإنسان، موافقات، مراجعة، وأخطاء
+mes arch init ./my-app && mes docs init ./my-app && mes ui init ./my-app
+mes arch check ./my-app && mes docs check ./my-app && mes ui check ./my-app
+mes task new ./my-app "أضف نقطة صحة" --task "GET /health يرجع 200" --context "app.py فيه مسار واحد" \
+  --constraints "بلا اعتماديات جديدة" --output-shape "نقطة + اختبار" --done-when "pytest tests/test_health.py"
+mes decision request ./my-app --question "أي نموذج مصادقة؟" --option "جلسات" --option "JWT"
+mes guard check ./my-app --action "alembic downgrade -1"   # يخرج 1 حتى يوافق إنسان
+mes review ./my-app --base origin/main                     # ما يشغّله CI على كل Pull Request
+mes errors ingest ./my-app --file error.json --source sentry && mes errors plan ./my-app ERR-xxxxxxxxxx
 mes agent diff ./my-app
 mes agent apply ./my-app
 mes agent cleanup ./my-app --all

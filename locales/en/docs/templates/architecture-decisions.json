@@ -1,0 +1,44 @@
+{
+  "schema": "mes-architecture-decisions/v1",
+  "project": "TODO",
+  "updated_at": "YYYY-MM-DD",
+  "note": "Decisions fixed before the first line of code. The agent builds on these values and does not choose a substitute itself. A later change is a new decision with human approval.",
+  "decisions": {
+    "framework": {
+      "choice": "TODO",
+      "rationale": "TODO: why this framework or language? (at least 20 characters)",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO: name",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO: what condition reopens this decision?"
+    },
+    "database": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    },
+    "auth": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    },
+    "deployment": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    }
+  }
+}

@@ -2,6 +2,30 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/). ترتيب زمني عكسي.
 
+## [3.7.0] - 2026-12-13
+الـ٨ ممارسات اللي بيفرق بيها مطوّر بيدير الوكيل عن واحد بيسيبه يدير نفسه، بقت أجزاء فعلية في الإطار: قرارات قبل الكود، تصميم قبل الشاشات، وثائق حالية بدل ذاكرة النموذج، برومبت منظم، قرارات ترجع للإنسان، موافقة على الأفعال المدمِّرة، بوابة مراجعة قبل الدمج، وحلقة أخطاء تنتج إصلاحاً مقترحاً.
+
+### Added
+- **`mes arch check|init`** و`docs/ARCHITECTURE_DECISIONS.json`: أربعة قرارات تُثبَّت قبل أول سطر كود (`framework`, `database`, `auth`, `deployment`) لكل واحد خيار ومبرر (≥ 20 حرفاً) وبدائل وجهة اعتماد وتاريخ. يُفحص في `G3` (`G3-10`) ويرفض `TODO`/`proposed` كأنها قرار.
+- **`mes ui check|init`**: تقرير تباين WCAG لكل زوج ألوان + فحص سلم المسافات (`spacing.scale`) و`radius` و`components.buttons` بحالاتها (`default/hover/focus-visible/disabled/loading`) في `G4-UI` (`G4-UI-08`).
+- **`mes docs check|init`** و`docs/doc-sources.json`: لكل اعتمادية تشغيل مصدر وثائق (إصدار + رابط + تاريخ تحقق ≤ 180 يوماً)، مع فحص تغطية آلي لاعتماديات `pyproject.toml`/`package.json`/`requirements.txt` في `G5` (`G5-11`).
+- **`mes task new|lint|list`** و`docs/templates/TASK_BRIEF.md`: ملف مهمة منظم (`Context` / `Task` / `Constraints` / `Output shape` / `Done when`)، يُفحص بـ`mes task lint`، و`mes agent run --task TASK-001` يبني البرومبت من الملف بدل وصف شفهي (`G5-12`).
+- **`mes decision request|list|resolve`**: القرارات اللي تخص الإنسان (مصادقة، قاعدة بيانات، أي فعل لا رجعة فيه) تُسجَّل بخيارين على الأقل وتوصية، وتُحسم باسم إنسان، وتُقيَّد في `docs/DECISION_LOG.md` كصف في الجدول. القرار المعلّق `blocking` **يمنع `mes gate advance`** ويسمّيه في الأسباب.
+- **`mes guard check|request|approve|pending|scan`** و`docs/GUARDRAILS.md`: ١٥ نمطاً للأفعال المدمِّرة (`rm -rf`, `DROP/TRUNCATE`, `DELETE` بلا شرط، تراجع ترحيل، `git push --force`, `terraform destroy`, `twine upload`, `curl | sh` ...) وقائمة مسارات محمية. الوكيل يطلب، والإنسان يوافق باسمه (`--by`)، والموافقة تنتهي بعد ٢٤ ساعة، و`guard_mode: warn|off` موجود للمشاريع اللي عايزة تحذير بدل منع.
+- **`mes review`** و`.github/workflows/mes-review.yml`: بوابة واحدة تجمع التحقق الصارم + فحص الأسرار + تشغيل الاختبارات + مراجعة الفرق (أسطر تصحيح، `TODO`، تخطي اختبار، مسار محمي بلا موافقة، مصدر بلا اختبار، تغيير > 400 سطر)، وتكتب `.mes-artifacts/review.{json,md}` وتُصدر إيصال `REVIEW` في السلسلة. **`mes release-check` بقى يشترط مراجعة ناجحة على نفس الـcommit** (`G5-14`).
+- **`mes errors ingest|list|plan|resolve`** و`docs/templates/ERROR_MONITORING.md`: تطبيع تقرير خطأ (Sentry/سجل/نص)، بصمة ثابتة تمنع التذاكر المكررة، تقدير خطورة S1–S4، ثم `plan` يُنشئ مهمة منظمة + مسودة Pull Request + اسم فرع (`G9-08`).
+- **الوكيل المدمج:** أداة `request_human_approval`، ورفض الكتابة على المسارات المحمية بحالة `approval_required` مع رقم طلب، و`--task` لبناء البرومبت من ملف مهمة، وتسجيل الطلبات في سجل التشغيل.
+- **قوالب جديدة** (عربي + إنجليزي): `architecture-decisions.json`, `doc-sources.json`, `GUARDRAILS.md`, `TASK_BRIEF.md`, `ERROR_MONITORING.md`، وتوسيع `design-tokens.json` بسلم مسافات وradius وحالات أزرار.
+- **`starter/docs/GUARDRAILS.md`**: كل مشروع جديد يبدأ بسياسة موافقات معلنة بدل ما يخترعها.
+
+### Fixed
+- **`mes init` كان ينسخ `demo/` و`.devcontainer` جوه كل مشروع جديد:** مجلد العرض فيه رابط مكسور متعمَّد، فكان `validate --strict` بيفشل في كل مشروع مُهيَّأ، و١٩ اختباراً كانت فاشلة على `main` قبل هذا الإصدار. المجلدان بقوا مستثنيين من النسخ ومن فحص الروابط في جذر المستودع (وفحص `mes validate demo` نفسه شغّال زي ما هو).
+
+### Changed
+- بنود بوابات جديدة: `G3-10`, `G4-UI-08`, `G5-11..G5-14`, `G9-08` في `checklists/QUALITY_GATES.md` ونسختها الإنجليزية.
+- `AGENTS.md` §18 و`standard/04, 05, 06, 08, 12` بقت تشرح الضوابط الثمانية وأوامرها، وتعليمات الوكيل المتزامنة (`CLAUDE.md`, `.cursor`, Copilot, `GEMINI.md`) بقت تذكر الموافقات وبوابة المراجعة.
+- متطلبات `FR-008..FR-015` في `docs/SRS.md` و`docs/TRACEABILITY_MATRIX.md` مع اختباراتها في `tests/test_v37_guardrails.py`.
+
 ## [3.6.3] - 2026-12-07
 ### Changed
 - **نشر PyPI عبر الـworkflow:** نسخة 3.6.2 اترفعت بـ`twine` من جهاز محلي، فصفحة PyPI عرضت تحذير «Loss of provenance» لأن الحزمة مفيهاش إثبات إنها اتبنت من الريبو. 3.6.3 اتنشرت من `.github/workflows/release-pypi.yml` بـTrusted Publishing، فالحزمة بقت موقّعة بـattestation والتحذير اترفع. مفيش أي تغيير في الكود ولا في السلوك.

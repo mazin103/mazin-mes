@@ -1,0 +1,17 @@
+{
+  "schema": "mes-doc-sources/v1",
+  "project": "Mazin Engineering Standard (MES)",
+  "policy": "Before writing against any third-party API, resolve the current documentation and record the source. MES itself has zero runtime dependencies; the sources below are the toolchain and platform contracts its code and CI rely on.",
+  "checked_at": "2026-12-13",
+  "sources": [
+    {"name": "python", "version": "3.10-3.13", "docs_url": "https://docs.python.org/3/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "pytest", "version": "8.x", "docs_url": "https://docs.pytest.org/en/stable/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "ruff", "version": "0.6+", "docs_url": "https://docs.astral.sh/ruff/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "mypy", "version": "1.10+", "docs_url": "https://mypy.readthedocs.io/en/stable/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "bandit", "version": "1.7+", "docs_url": "https://bandit.readthedocs.io/en/latest/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "pip-audit", "version": "2.7+", "docs_url": "https://pypi.org/project/pip-audit/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "hatchling", "version": "1.21+", "docs_url": "https://hatch.pypa.io/latest/", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "github-actions", "version": "v4", "docs_url": "https://docs.github.com/en/actions", "retrieved_via": "web", "checked_at": "2026-12-13"},
+    {"name": "pypi-trusted-publishing", "version": "current", "docs_url": "https://docs.pypi.org/trusted-publishers/", "retrieved_via": "web", "checked_at": "2026-12-13"}
+  ]
+}

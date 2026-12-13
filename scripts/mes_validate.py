@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mazin Mohamed
 # SPDX-License-Identifier: MIT
-"""mes_validate.py — مُحقِّق MES v3.6 (مكتبة قياسية فقط).
+"""mes_validate.py — مُحقِّق MES v3.7 (مكتبة قياسية فقط).
 
 يفحص: الملفات المطلوبة، الإعداد، الروابط النسبية، المعرّفات، التتبع، وبوابات الجودة
-(G0..G10 بما فيها G3b وG4-UX وG4-UI وG5b وG5c وG8b).
+(G0..G10 بما فيها G3b وG4-UX وG4-UI وG5b وG5c وG8b)، وضوابط v3.7: قرارات المعمارية قبل الكود،
+رموز التصميم (مسافات/حالات الأزرار)، مصادر الوثائق الحالية، ملفات المهام المنظمة، وسياسة الموافقات.
 الاستخدام:
     python scripts/mes_validate.py [--root DIR] [--strict] [--template] [--json]
 الخروج: 0 نجاح، 1 أخطاء، 2 خطأ استخدام.
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import datetime
 import json
 import re
 import sys
@@ -57,6 +59,10 @@ IGNORE_LINK_DIRS = {
     ".git", "node_modules", ".mes-artifacts", "mes-artifacts", ".mes-venv", ".venv",
     "venv", "__pycache__", "dist", "build", ".next", ".dart_tool", "vendor", "target",
     "mes_cli", "antigravity-plugin", "cli-wrappers", "starter",
+    # demo/ is the try-it sandbox and ships one deliberate broken link (documented in
+    # demo/README.md) so `mes validate demo` has something to find. Running the validator
+    # with --root demo still checks it, because the path then has no demo/ prefix.
+    "demo",
 }
 
 
@@ -884,6 +890,316 @@ def check_placeholders(root: Path, rep: Report, current_gate: str, strict: bool,
         (rep.err if strict else rep.warn)(_msg(lang, "project_name في mes.config.yml لا يزال TODO", "project_name in mes.config.yml is still TODO"))
 
 
+ARCH_DECISION_KEYS = ("framework", "database", "auth", "deployment")
+DOC_SOURCE_MAX_AGE_DAYS = 180
+TASK_REQUIRED_SECTIONS = ("context", "task", "constraints", "output shape")
+GUARDRAIL_SECTION_PATTERNS = (
+    (r"protected\s+paths?|المسارات\s+المحمية", "protected paths", "المسارات المحمية"),
+    (r"approv(?:er|al)\s*owners?|approvers|جهات?\s+الموافقة|مالك\s+الموافقة", "approval owners", "جهات الموافقة"),
+    (r"destructive", "destructive actions", "الأفعال المدمِّرة"),
+)
+PLACEHOLDER_VALUES = {"", "todo", "tbd", "undecided", "n/a", "..."}
+
+
+def _finding(code: str, area: str, severity: str, ar: str, en: str) -> dict[str, str]:
+    """Build one bilingual finding record shared by the validator and the CLI checks."""
+    return {"code": code, "area": area, "severity": severity, "ar": ar, "en": en}
+
+
+def _iso_date_ok(value: Any, max_age_days: int | None = None) -> tuple[bool, str]:
+    """Return whether value is an ISO date and, when asked, how many days old it is."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+        return False, ""
+    try:
+        parsed = datetime.date.fromisoformat(value.strip())
+    except ValueError:
+        return False, ""
+    age = (datetime.date.today() - parsed).days
+    if max_age_days is not None and age > max_age_days:
+        return False, str(age)
+    return True, str(age)
+
+
+def declared_runtime_dependencies(root: Path) -> list[str]:
+    """Collect declared runtime dependency names from pyproject.toml, package.json, or requirements.txt."""
+    raw_names: list[str] = []
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        text = pyproject.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r"^dependencies\s*=\s*\[(.*?)\]", text, re.S | re.M)
+        if match:
+            raw_names.extend(re.findall(r"[\"']([^\"']+)[\"']", match.group(1)))
+    package = root / "package.json"
+    if package.is_file():
+        try:
+            pkg = json.loads(package.read_text(encoding="utf-8"))
+            if isinstance(pkg, dict) and isinstance(pkg.get("dependencies"), dict):
+                raw_names.extend(str(k) for k in pkg["dependencies"])
+        except Exception:
+            pass
+    requirements = root / "requirements.txt"
+    if requirements.is_file():
+        for line in requirements.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith(("#", "-", "git+", "http")):
+                continue
+            raw_names.append(line)
+    names: list[str] = []
+    for raw in raw_names:
+        base = re.split(r"[<>=!~;\[\s]", raw.strip(), 1)[0].strip().lower().replace("_", "-")
+        if base and base not in names:
+            names.append(base)
+    return names
+
+
+def check_arch_decisions(root: Path) -> list[dict[str, str]]:
+    """Validate docs/ARCHITECTURE_DECISIONS.json: framework, database, auth and deployment decided before code."""
+    path = root / "docs" / "ARCHITECTURE_DECISIONS.json"
+    if not path.is_file():
+        return [_finding(
+            "arch-missing", "architecture", "error",
+            "G3: docs/ARCHITECTURE_DECISIONS.json غير موجود — قرارات framework/database/auth/deployment تُثبَّت قبل أول سطر كود",
+            "G3: docs/ARCHITECTURE_DECISIONS.json is missing - framework/database/auth/deployment must be fixed before code",
+        )]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [_finding("arch-json", "architecture", "error",
+                         f"G3: JSON غير صالح في docs/ARCHITECTURE_DECISIONS.json: {exc}",
+                         f"G3: invalid JSON in docs/ARCHITECTURE_DECISIONS.json: {exc}")]
+    if not isinstance(data, dict) or not isinstance(data.get("decisions"), dict):
+        return [_finding("arch-shape", "architecture", "error",
+                         "G3: docs/ARCHITECTURE_DECISIONS.json يجب أن يحوي كائن `decisions`",
+                         "G3: docs/ARCHITECTURE_DECISIONS.json must contain a `decisions` object")]
+    decisions = data["decisions"]
+    out: list[dict[str, str]] = []
+    for key in ARCH_DECISION_KEYS:
+        entry = decisions.get(key)
+        if not isinstance(entry, dict):
+            out.append(_finding(f"arch-{key}-missing", "architecture", "error",
+                                f"G3: القرار `{key}` غير معلن في docs/ARCHITECTURE_DECISIONS.json",
+                                f"G3: decision `{key}` is not declared in docs/ARCHITECTURE_DECISIONS.json"))
+            continue
+        status = str(entry.get("status", "decided")).strip().lower()
+        if status == "deferred":
+            if not str(entry.get("deferred_reason", "")).strip():
+                out.append(_finding(f"arch-{key}-deferred", "architecture", "error",
+                                    f"G3: القرار `{key}` مؤجل بلا سبب مذكور في `deferred_reason`",
+                                    f"G3: decision `{key}` is deferred without a `deferred_reason`"))
+            continue
+        if status not in ("decided", "proposed"):
+            out.append(_finding(f"arch-{key}-status", "architecture", "error",
+                                f"G3: حالة القرار `{key}` غير صالحة '{status}' (decided أو deferred)",
+                                f"G3: decision `{key}` has invalid status '{status}' (decided or deferred)"))
+            continue
+        if status == "proposed":
+            out.append(_finding(f"arch-{key}-proposed", "architecture", "warn",
+                                f"G3: القرار `{key}` ما زال `proposed` — يحتاج اعتماد إنسان قبل البناء عليه",
+                                f"G3: decision `{key}` is still `proposed` - a human must approve it before code relies on it"))
+        choice = str(entry.get("choice", "")).strip()
+        if choice.lower() in PLACEHOLDER_VALUES:
+            out.append(_finding(f"arch-{key}-choice", "architecture", "error",
+                                f"G3: خيار `{key}` فارغ أو TODO", f"G3: decision `{key}` has an empty or TODO choice"))
+        if len(str(entry.get("rationale", "")).strip()) < 20:
+            out.append(_finding(f"arch-{key}-rationale", "architecture", "error",
+                                f"G3: القرار `{key}` بلا مبرر كافٍ (`rationale` ≥ 20 حرفاً)",
+                                f"G3: decision `{key}` needs a `rationale` of at least 20 characters"))
+        if not str(entry.get("decided_by", "")).strip():
+            out.append(_finding(f"arch-{key}-owner", "architecture", "error",
+                                f"G3: القرار `{key}` بلا `decided_by` (من اعتمده؟)",
+                                f"G3: decision `{key}` has no `decided_by` (who approved it?)"))
+        if not _iso_date_ok(entry.get("decided_at"))[0]:
+            out.append(_finding(f"arch-{key}-date", "architecture", "error",
+                                f"G3: `decided_at` للقرار `{key}` يجب أن يكون تاريخاً ISO (YYYY-MM-DD)",
+                                f"G3: decision `{key}` needs `decided_at` as an ISO date (YYYY-MM-DD)"))
+    return out
+
+
+def check_design_tokens_scale(root: Path) -> list[dict[str, str]]:
+    """Validate the design-spec extras in design-tokens.json: spacing scale, radius and button states."""
+    path = root / "docs" / "design-tokens.json"
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if not isinstance(data, dict):
+        return []
+    out: list[dict[str, str]] = []
+    spacing = data.get("spacing")
+    scale = spacing.get("scale") if isinstance(spacing, dict) else None
+    if not isinstance(scale, list) or len(scale) < 4 or not all(isinstance(x, (int, float)) for x in scale):
+        out.append(_finding("tokens-spacing", "design-tokens", "error",
+                            "G4-UI: `spacing.scale` مطلوب كقائمة ≥ 4 أرقام (سلم المسافات قبل أي شاشة)",
+                            "G4-UI: `spacing.scale` must list at least 4 numeric steps (spacing before screens)"))
+    elif scale != sorted(scale):
+        out.append(_finding("tokens-spacing-order", "design-tokens", "error",
+                            "G4-UI: `spacing.scale` يجب أن يكون تصاعدياً",
+                            "G4-UI: `spacing.scale` must be ascending"))
+    radius = data.get("radius")
+    if not isinstance(radius, dict) or not radius:
+        out.append(_finding("tokens-radius", "design-tokens", "error",
+                            "G4-UI: `radius` مطلوب (حدود الزوايا) في design-tokens.json",
+                            "G4-UI: `radius` (corner radii) is required in design-tokens.json"))
+    components = data.get("components")
+    buttons = components.get("buttons") if isinstance(components, dict) else None
+    if not isinstance(buttons, dict) or not buttons:
+        out.append(_finding("tokens-buttons", "design-tokens", "error",
+                            "G4-UI: `components.buttons` مطلوب مع أنواع الزر وحالاته",
+                            "G4-UI: `components.buttons` is required with button variants and states"))
+    else:
+        for variant, spec in buttons.items():
+            states = spec.get("states") if isinstance(spec, dict) else None
+            lowered = [str(s).strip().lower() for s in states] if isinstance(states, list) else []
+            if "default" not in lowered or len(set(lowered)) < 4:
+                out.append(_finding(f"tokens-button-{variant}", "design-tokens", "error",
+                                    f"G4-UI: الزر `{variant}` يحتاج `default` و≥ 4 حالات (hover/focus-visible/disabled/loading)",
+                                    f"G4-UI: button variant `{variant}` needs `default` plus at least 4 states (hover/focus-visible/disabled/loading)"))
+    return out
+
+
+def check_doc_sources(root: Path) -> list[dict[str, str]]:
+    """Validate docs/doc-sources.json: every declared dependency has a current documentation source."""
+    path = root / "docs" / "doc-sources.json"
+    if not path.is_file():
+        return [_finding(
+            "docs-sources-missing", "doc-sources", "error",
+            "G5: docs/doc-sources.json غير موجود — الوكيل يحتاج مصدر الوثائق الحالي لكل اعتمادية بدل ذاكرة النموذج",
+            "G5: docs/doc-sources.json is missing - the agent needs a current doc source per dependency instead of model memory",
+        )]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [_finding("docs-sources-json", "doc-sources", "error",
+                         f"G5: JSON غير صالح في docs/doc-sources.json: {exc}",
+                         f"G5: invalid JSON in docs/doc-sources.json: {exc}")]
+    if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+        return [_finding("docs-sources-shape", "doc-sources", "error",
+                         "G5: docs/doc-sources.json يجب أن يحوي قائمة `sources`",
+                         "G5: docs/doc-sources.json must contain a `sources` list")]
+    out: list[dict[str, str]] = []
+    covered: list[str] = []
+    for idx, entry in enumerate(data["sources"]):
+        if not isinstance(entry, dict):
+            out.append(_finding(f"docs-sources-entry-{idx}", "doc-sources", "error",
+                                f"G5: العنصر {idx} في `sources` ليس كائناً",
+                                f"G5: `sources` entry {idx} is not an object"))
+            continue
+        name = str(entry.get("name", "")).strip().lower().replace("_", "-")
+        if name:
+            covered.append(name)
+        else:
+            out.append(_finding(f"docs-sources-name-{idx}", "doc-sources", "error",
+                                f"G5: العنصر {idx} بلا `name`", f"G5: `sources` entry {idx} has no `name`"))
+        url = str(entry.get("docs_url", "")).strip()
+        if not url.startswith(("https://", "http://")):
+            out.append(_finding(f"docs-sources-url-{idx}", "doc-sources", "error",
+                                f"G5: المصدر `{name or idx}` بلا `docs_url` صالح",
+                                f"G5: source `{name or idx}` has no valid `docs_url`"))
+        if not str(entry.get("version", "")).strip():
+            out.append(_finding(f"docs-sources-version-{idx}", "doc-sources", "error",
+                                f"G5: المصدر `{name or idx}` بلا `version` (أي إصدار وثائقه؟)",
+                                f"G5: source `{name or idx}` has no `version` (which release do the docs describe?)"))
+        fresh, age = _iso_date_ok(entry.get("checked_at"), DOC_SOURCE_MAX_AGE_DAYS)
+        if not fresh:
+            if age:
+                out.append(_finding(f"docs-sources-stale-{idx}", "doc-sources", "warn",
+                                    f"G5: المصدر `{name or idx}` قديم ({age} يوماً) — أعد التحقق من الوثائق الحالية",
+                                    f"G5: source `{name or idx}` is {age} days old - re-check the current docs"))
+            else:
+                out.append(_finding(f"docs-sources-date-{idx}", "doc-sources", "error",
+                                    f"G5: `checked_at` للمصدر `{name or idx}` يجب أن يكون تاريخاً ISO",
+                                    f"G5: source `{name or idx}` needs `checked_at` as an ISO date"))
+    declared = declared_runtime_dependencies(root)
+    missing = [d for d in declared if d not in covered]
+    if missing:
+        listed = ", ".join(missing[:8]) + ("…" if len(missing) > 8 else "")
+        out.append(_finding("docs-sources-coverage", "doc-sources", "error",
+                            f"G5: اعتماديات بلا مصدر وثائق في docs/doc-sources.json: {listed}",
+                            f"G5: dependencies without a doc source in docs/doc-sources.json: {listed}"))
+    return out
+
+
+def check_guardrails_doc(root: Path) -> list[dict[str, str]]:
+    """Validate docs/GUARDRAILS.md: protected paths, approval owners and destructive actions are declared."""
+    path = root / "docs" / "GUARDRAILS.md"
+    if not path.is_file():
+        return [_finding(
+            "guardrails-missing", "guardrails", "error",
+            "G5: docs/GUARDRAILS.md غير موجود — المسارات المحمية وجهات الموافقة والأفعال المدمِّرة يجب أن تكون معلنة",
+            "G5: docs/GUARDRAILS.md is missing - protected paths, approval owners and destructive actions must be declared",
+        )]
+    text = path.read_text(encoding="utf-8", errors="replace")
+    out: list[dict[str, str]] = []
+    for pattern, label_en, label_ar in GUARDRAIL_SECTION_PATTERNS:
+        if not re.search(pattern, text, re.IGNORECASE):
+            out.append(_finding(f"guardrails-{label_en.replace(' ', '-')}", "guardrails", "error",
+                                f"G5: قسم «{label_ar}» مفقود في docs/GUARDRAILS.md",
+                                f"G5: '{label_en}' section missing in docs/GUARDRAILS.md"))
+    if "mes guard" not in text:
+        out.append(_finding("guardrails-command", "guardrails", "error",
+                            "G5: docs/GUARDRAILS.md يجب أن يذكر أوامر `mes guard` التي تفرض السياسة",
+                            "G5: docs/GUARDRAILS.md must reference the `mes guard` commands that enforce the policy"))
+    return out
+
+
+def check_task_briefs(root: Path) -> list[dict[str, str]]:
+    """Validate structured task briefs in .mes-artifacts/tasks/ (Context, Task, Constraints, Output shape)."""
+    tasks_dir = root / ".mes-artifacts" / "tasks"
+    if not tasks_dir.is_dir():
+        return []
+    out: list[dict[str, str]] = []
+    for task_file in sorted(tasks_dir.glob("TASK-*.md")):
+        text = task_file.read_text(encoding="utf-8", errors="replace")
+        sections: dict[str, str] = {}
+        current = ""
+        for line in text.splitlines():
+            if line.startswith("## "):
+                current = line[3:].strip().lower()
+                sections[current] = ""
+            elif current:
+                sections[current] += line + "\n"
+        for required in TASK_REQUIRED_SECTIONS:
+            body = sections.get(required, "").strip()
+            if not body or body.lower() in PLACEHOLDER_VALUES:
+                out.append(_finding(f"task-{task_file.stem}-{required.replace(' ', '-')}", "tasks", "warn",
+                                    f"مهمة {task_file.stem}: القسم «{required}» فارغ أو مفقود — استخدم `mes task new`",
+                                    f"task {task_file.stem}: section '{required}' is empty or missing - use `mes task new`"))
+    return out
+
+
+def collect_v37_findings(root: Path, profile: str, current_gate: str, cfg: dict[str, str]) -> list[dict[str, str]]:
+    """Collect v3.7 guardrail findings for the gates the project has reached."""
+    version = cfg.get("mes_version", "3.0.0").strip()
+    numbers = [int(x) for x in re.findall(r"\d+", version)[:2]]
+    if tuple(numbers or [3, 0]) < (3, 7):
+        return []
+    has_ui = cfg.get("has_ui", "true").lower() != "false"
+    findings: list[dict[str, str]] = []
+    if reached(current_gate, "G3"):
+        findings.extend(check_arch_decisions(root))
+    if reached(current_gate, "G4-UI") and has_ui:
+        findings.extend(check_design_tokens_scale(root))
+    if reached(current_gate, "G5"):
+        if cfg.get("has_ai_components", "false").lower() == "true":
+            findings.extend(check_doc_sources(root))
+        if profile in ("standard", "critical"):
+            findings.extend(check_guardrails_doc(root))
+        findings.extend(check_task_briefs(root))
+    return findings
+
+
+def check_v37_guardrails(root: Path, rep: Report, profile: str, current_gate: str, strict: bool, lang: str, cfg: dict[str, str]) -> None:
+    """Report v3.7 guardrail findings (up-front blueprint, current docs, approvals) through the Report."""
+    for finding in collect_v37_findings(root, profile, current_gate, cfg):
+        text = _msg(lang, finding["ar"], finding["en"])
+        if finding.get("severity") == "error" or (strict and finding.get("severity") == "warn"):
+            rep.err(text)
+        else:
+            rep.warn(text)
+
+
 def validate_project(root: Path, strict: bool = False, template: bool = False) -> tuple[int, Report, str, str]:
     """Run all MES validation checks and return (exit_code, Report, profile, current_gate)."""
     root = root.resolve()
@@ -900,6 +1216,7 @@ def validate_project(root: Path, strict: bool = False, template: bool = False) -
         check_traceability(root, rep, current_gate, strict, lang)
         check_gates(root, rep, profile, current_gate, strict, lang, cfg)
         check_extended_gates(root, rep, profile, current_gate, strict, lang, cfg)
+        check_v37_guardrails(root, rep, profile, current_gate, strict, lang, cfg)
         check_test_plan(root, rep, profile, current_gate, strict, lang, cfg)
         check_placeholders(root, rep, current_gate, strict, lang)
     return (1 if rep.errors else 0), rep, profile, current_gate
