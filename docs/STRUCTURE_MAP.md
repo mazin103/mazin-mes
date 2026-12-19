@@ -19,6 +19,7 @@
 | `mes_cli/errors_ops.py` | توجيه أخطاء التشغيل: تطبيع، بصمة ثابتة، خطورة، مهمة إصلاح ومسودة PR | تقرير خطأ (JSON أو traceback) ← `.mes-artifacts/errors/ERR-*.json` |
 | `mes_cli/resources.py` | تحديد جذر موارد الحزمة (`MES_HOME` / `bundled`) وضبط UTF-8 | البيئة ← مسار الموارد الموثوق |
 | `mes_cli/init_cli.py` | نقطة الدخول الموضعية لأمر `mes-init` | مسار الهدف + خيارات ← استدعاء `init_project` |
+| `mes_cli/minimal_init.py` | وضع التهيئة المصغّر (`mes init --minimal` / `--profile minimal`): خمسة ملفات فقط | مسار الهدف + اللغة ← `AGENTS.md`، `docs/GUARDRAILS.md`، `.github/workflows/mes-review.yml`، `mes.config.yml`، سطر `.gitignore` |
 | `scripts/mes.py` | مشغّل CLI مباشر من نسخة المستودع دون تثبيت | `sys.argv` ← `mes_cli.cli.main` |
 | `scripts/agent.py` | مشغّل مباشر للوكيل من مجلد `scripts/` | `sys.argv` ← `mes_cli.agent.run_agent` |
 | `scripts/mes_validate.py` | المُحقِّق المستقل الشامل للبوابات `none` و`G0..G10` (`G3b, G4-UX, G4-UI, G5b, G5c, G8b`) | جذر المشروع ← تقرير نجاح/أخطاء ثنائي اللغة |

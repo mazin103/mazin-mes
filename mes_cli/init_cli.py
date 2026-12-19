@@ -27,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     res = mes_cli.init_project(Path(args.target), name=args.name, profile=args.profile, mode=args.mode, lang=args.lang)
+    if res.get("minimal"):
+        print(f"تم: وضع minimal — أُنشئ {res['copied']} ملفاً، وحُدِّث {res['updated']}، وتُخطّي {res['skipped']}. Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}")
+        print("Next: run mes validate --root .  (add the full standard later: mes init . --profile standard)")
+        return 0
     print(f"تم: نُسخ {res['copied']} ملفاً، وتُخطّي {res['skipped']}. Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}")
     print("Next: fill docs/PROJECT_BRIEF.md and run: mes validate --root . --strict")
     return 0

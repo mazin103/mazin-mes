@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-PROFILES = {"lite": "L", "standard": "S", "critical": "C"}
+PROFILES = {"minimal": "L", "lite": "L", "standard": "S", "critical": "C"}
 MODES = {"new", "existing", "feature", "bugfix", "refactor", "audit"}
 GATE_ORDER = (
     "G0", "G1", "G2", "G3", "G3b",
@@ -38,6 +38,7 @@ CORE_FILES = [
     "checklists/QUALITY_GATES.md", "docs/PROJECT_BRIEF.md",
     "docs/PROJECT_STATUS.md", "docs/TRACEABILITY_MATRIX.md",
 ]
+MINIMAL_FILES = ["AGENTS.md", "docs/GUARDRAILS.md", "mes.config.yml"]
 STANDARD_FILES = ["docs/RISK_REGISTER.md", "docs/DECISION_LOG.md"]
 FRAMEWORK_FILES = [
     "GOVERNANCE.md", "standard/14-REFERENCES.md", "standard/08-AI-AND-AGENTS.md",
@@ -199,7 +200,7 @@ def contrast_ratio(fg_hex: str, bg_hex: str) -> float | None:
 
 def check_files(root: Path, rep: Report, profile: str, template: bool, lang: str) -> None:
     """Verify required core, standard, and template-mode files exist."""
-    need = list(CORE_FILES)
+    need = list(MINIMAL_FILES) if profile == "minimal" else list(CORE_FILES)
     if profile in ("standard", "critical"):
         need += STANDARD_FILES
     if template:
@@ -218,7 +219,7 @@ def check_config(cfg: dict[str, str], rep: Report) -> tuple[str, str, str]:
         lang = "ar"
     profile = cfg.get("profile", "").lower()
     if profile not in PROFILES:
-        rep.err(_msg(lang, f"profile غير صالح '{profile}' (المسموح: lite/standard/critical)", f"Invalid profile '{profile}' (allowed: lite/standard/critical)"))
+        rep.err(_msg(lang, f"profile غير صالح '{profile}' (المسموح: minimal/lite/standard/critical)", f"Invalid profile '{profile}' (allowed: minimal/lite/standard/critical)"))
         profile = "standard"
     mode = cfg.get("project_mode", "").lower()
     if mode not in MODES:
@@ -228,6 +229,12 @@ def check_config(cfg: dict[str, str], rep: Report) -> tuple[str, str, str]:
     if canon_gate is None:
         rep.err(_msg(lang, f"current_gate غير صالح '{raw_gate}' (المسموح: none أو G0..G10)", f"Invalid current_gate '{raw_gate}' (allowed: none or G0..G10)"))
         canon_gate = "none"
+    if profile == "minimal" and canon_gate != "none":
+        rep.err(_msg(
+            lang,
+            f"بروفايل minimal لا يسجّل بوابات ({canon_gate}) — ارقِ إلى lite أو standard أولاً: mes init . --profile standard",
+            f"profile 'minimal' cannot record gates ({canon_gate}) — raise the profile first: mes init . --profile standard",
+        ))
     for k in ("has_ai_components", "handles_personal_data"):
         if cfg.get(k, "").lower() not in ("true", "false"):
             rep.err(_msg(lang, f"{k} يجب أن يكون true أو false", f"{k} must be true or false"))

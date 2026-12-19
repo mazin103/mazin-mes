@@ -9,6 +9,11 @@ Ask in order; the first "Yes" determines the Profile:
 
 When in doubt, choose the higher profile. Changing the Profile is a decision recorded in `docs/DECISION_LOG.md`. **Upgrading is mandatory** once a project exceeds its current level's criteria.
 
+## Level 0 — Minimal (the first five minutes)
+`mes init . --minimal` (or `--profile minimal`) writes five files only: a short `AGENTS.md`, a short `docs/GUARDRAILS.md`, `.github/workflows/mes-review.yml`, `mes.config.yml`, and the `.mes-artifacts/` line in `.gitignore`. No gates and no full document set, and `mes validate --strict` passes on the first run.
+
+It is an **on-ramp, not a delivery level**: it records no gates (the validator rejects any `current_gate` other than `none` at this profile), and upgrading to Lite or Standard is mandatory before real users, personal data, authentication, or payments. Upgrading deletes nothing: `mes init . --profile standard` adds the full set next to the existing files.
+
 ## What Changes Across Levels
 
 | Area | Lite | Standard | Critical |
