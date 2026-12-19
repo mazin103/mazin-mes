@@ -9,6 +9,7 @@ do the tests actually run green, and does the change itself look safe to merge.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -58,6 +59,17 @@ def changed_files(root: Path, base: str = "HEAD") -> list[str]:
             if line:
                 names.add(line)
     return sorted(names)
+
+
+def _worktree_state(root: Path) -> dict[str, Any]:
+    """Return a fingerprint of the working tree, so a review can be matched to the files it saw."""
+    status = _git(root, "status", "--porcelain")
+    diff = _git(root, "diff", "HEAD")
+    digest = hashlib.sha256()
+    digest.update(status.encode("utf-8", "replace"))
+    digest.update(b"\0")
+    digest.update(diff.encode("utf-8", "replace"))
+    return {"dirty": bool(status.strip()), "fingerprint": digest.hexdigest()[:16]}
 
 
 def _is_cli_file(rel: str) -> bool:
@@ -166,8 +178,10 @@ def run_review(
     """Run the full review gate and write .mes-artifacts/review.json plus review.md."""
     root = root.resolve()
     started = datetime.now(timezone.utc)
+    worktree = _worktree_state(root)
     blockers: list[dict[str, str]] = []
     warnings: list[dict[str, str]] = []
+    notices: list[dict[str, str]] = []
     steps: dict[str, Any] = {}
 
     if not (root / "mes.config.yml").is_file():
@@ -224,29 +238,43 @@ def run_review(
                 "returncode": record["returncode"],
                 "duration_s": record["duration_s"],
             }
+            if record.get("error"):
+                steps["tests"]["error"] = record["error"]
             if test_code != 0:
                 blockers.append({
                     "severity": "error",
                     "check": "tests",
-                    "message": f"test command failed: {record['command']}",
+                    "message": (
+                        f"test command could not start: {record['error']}"
+                        if record.get("error") else f"test command failed: {record['command']}"
+                    ),
                     "file": ".mes-artifacts/test-run.json",
-                    "text": (record.get("stdout_tail") or "")[-400:],
+                    "text": (record.get("stdout_tail") or record.get("error") or "")[-400:],
                 })
 
     files = changed_files(root, base)
     diff_findings = review_diff(root, files, base)
-    steps["diff"] = {"base": base, "changed_files": files, "findings": len(diff_findings)}
     for finding in diff_findings:
         if finding["severity"] == "error":
             blockers.append(finding)
         elif finding["severity"] == "warning":
             warnings.append(finding)
+        elif finding["severity"] == "notice":
+            notices.append(finding)
+    steps["diff"] = {
+        "base": base,
+        "changed_files": files,
+        "findings": len(diff_findings),
+        "warnings": len(warnings),
+        "notices": len(notices),
+    }
 
     status = "passed" if not blockers else "failed"
     result: dict[str, Any] = {
         "status": status,
         "project": str(root),
         "git_head": guardrails.git_head(root),
+        "worktree": worktree,
         "base": base,
         "profile": profile,
         "gate": gate,
@@ -255,13 +283,14 @@ def run_review(
         "steps": steps,
         "blockers": blockers,
         "warnings": warnings,
+        "notices": notices,
         "receipt": None,
     }
     if status == "passed" and issue_receipt:
         result["receipt"] = v35_ops.write_gate_receipt(
             root, "REVIEW", outcome="VERIFIED", record_type="review",
             extra={"git_head": result["git_head"], "base": base, "tests": steps.get("tests", {}).get("status"),
-                   "changed_files": len(files), "warnings": len(warnings)},
+                   "changed_files": len(files), "warnings": len(warnings), "notices": len(notices)},
         )
 
     out_json = root / REVIEW_JSON
@@ -284,6 +313,8 @@ def run_review(
     lines += [f"- **{b['check']}** — {b['message']} (`{b['file']}`)" for b in blockers] or ["- None"]
     lines += ["", "## Warnings"]
     lines += [f"- `{w['check']}` — {w['message']} (`{w['file']}`)" for w in warnings] or ["- None"]
+    lines += ["", "## Notices"]
+    lines += [f"- `{n['check']}` — {n['message']} (`{n['file']}`)" for n in notices] or ["- None"]
     lines += ["", "> Automated review only. A human still approves the merge and the release."]
     (root / REVIEW_MD).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return (0 if status == "passed" else 1), result
@@ -294,9 +325,21 @@ def review_status(root: Path) -> dict[str, Any]:
     root = root.resolve()
     data = guardrails.read_json(root / REVIEW_JSON) or {}
     head = guardrails.git_head(root)
+    worktree = _worktree_state(root)
     if not data:
         return {"present": False, "current": False, "reason": "no review recorded; run `mes review .`"}
-    fresh = data.get("status") == "passed" and (head is None or data.get("git_head") == head)
+    head_ok = head is None or data.get("git_head") == head
+    recorded_tree = data.get("worktree")
+    tree_ok = (not isinstance(recorded_tree, dict)
+               or recorded_tree.get("fingerprint") == worktree["fingerprint"])
+    fresh = data.get("status") == "passed" and head_ok and tree_ok
+    if fresh:
+        reason = "review matches the current commit"
+    elif not head_ok:
+        reason = "review is stale or failed; re-run `mes review .`"
+    else:
+        reason = ("the working tree changed after this review (uncommitted edits or new files); "
+                  "re-run `mes review .`")
     return {
         "present": True,
         "current": fresh,
@@ -304,5 +347,6 @@ def review_status(root: Path) -> dict[str, Any]:
         "reviewed_at": data.get("reviewed_at"),
         "git_head": data.get("git_head"),
         "head_now": head,
-        "reason": "review matches the current commit" if fresh else "review is stale or failed; re-run `mes review .`",
+        "worktree_dirty": worktree["dirty"],
+        "reason": reason,
     }

@@ -679,6 +679,20 @@ def render_dashboard_html(result: dict[str, Any], quality: dict[str, Any]) -> st
     )
 
 
+def _resolve_test_executable(token: str) -> str:
+    """Return a runnable program for the first token of a test command.
+
+    A test plan may say ``python`` where only ``python3`` is installed (or the reverse on Windows).
+    Falling back to the interpreter that runs mes keeps ``mes review`` reporting instead of dying
+    with FileNotFoundError on a machine where the declared name is simply not on PATH.
+    """
+    if shutil.which(token):
+        return token
+    if Path(token).name.lower() in ("python", "python3", "python.exe", "python3.exe"):
+        return sys.executable
+    return token
+
+
 def run_test_command(root: Path, cmd_override: str | None = None) -> tuple[int, dict[str, Any]]:
     """Run declared or explicit test command via stdlib subprocess and persist .mes-artifacts/test-run.json."""
     root = root.resolve()
@@ -699,25 +713,38 @@ def run_test_command(root: Path, cmd_override: str | None = None) -> tuple[int, 
         (t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in ('"', "'") else t)
         for t in raw_tokens
     ]
+    if argv:
+        argv[0] = _resolve_test_executable(argv[0])
     started = time.monotonic()
-    proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", shell=False)
+    error = ""
+    try:
+        proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", shell=False)
+        returncode, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
+    except OSError as exc:
+        # A missing interpreter or an unreadable working directory is a blocker with a reason, not a
+        # traceback out of the review gate.
+        error = f"{type(exc).__name__}: {exc}"
+        returncode, stdout, stderr = 127, "", ""
     elapsed = round(time.monotonic() - started, 3)
     record = {
         "command": cmd_str,
         "argv": argv,
-        "returncode": proc.returncode,
-        "status": "passed" if proc.returncode == 0 else "failed",
+        "returncode": returncode,
+        "status": "passed" if returncode == 0 else "failed",
         "duration_s": elapsed,
-        "stdout_tail": "\n".join(proc.stdout.splitlines()[-30:]),
-        "stderr_tail": "\n".join(proc.stderr.splitlines()[-30:]),
+        "stdout_tail": "\n".join(stdout.splitlines()[-30:]),
+        "stderr_tail": "\n".join(stderr.splitlines()[-30:]),
         "executed_at": datetime.now(timezone.utc).isoformat(),
     }
+    if error:
+        record["error"] = f"could not run `{cmd_str}`: {error}"
     out_dir = root / ".mes-artifacts"
     out_dir.mkdir(exist_ok=True)
     out_file = out_dir / "test-run.json"
     out_file.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
     record["artifact"] = str(out_file)
-    return (0 if proc.returncode == 0 else 1), record
+    return (0 if returncode == 0 else 1), record
 
 
 def main(argv: list[str] | None = None) -> int:

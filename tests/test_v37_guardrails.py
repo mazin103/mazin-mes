@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -166,6 +167,19 @@ class DocSourceTests(V37Base):
         self.assertEqual([f for f in findings if f["severity"] == "error" and f["area"] == "doc-sources"], [])
         self.assertTrue(any(f["code"] == "docs-sources-stale-1" for f in findings))
 
+    def test_doc_sources_apply_to_standard_projects_without_an_ai_component(self):
+        # Regression: G5-11 is an [S C] item, but the check only ran when has_ai_components was true.
+        self.assertEqual(self.cfg().get("has_ai_components"), "false")
+        findings = mes_validate.collect_v37_findings(self.root, "standard", "G5", self.cfg())
+        self.assertTrue(any(f["code"] == "docs-sources-missing" for f in findings), findings)
+
+        critical = mes_validate.collect_v37_findings(self.root, "critical", "G5", self.cfg())
+        self.assertTrue(any(f["code"] == "docs-sources-missing" for f in critical), critical)
+
+    def test_doc_sources_stay_out_of_scope_for_a_lite_project_without_ai(self):
+        findings = mes_validate.collect_v37_findings(self.root, "lite", "G5", self.cfg())
+        self.assertEqual([f for f in findings if f["area"] == "doc-sources"], [])
+
 
 class StructuredTaskTests(V37Base):
     def test_structured_task_brief_sections(self):
@@ -279,6 +293,47 @@ class GuardTests(V37Base):
         guardrails.approve(self.root, gate["request_id"], "Mazin")
         self.assertTrue(guardrails.guard_write(self.root, "mes.config.yml")["allowed"])
 
+    def test_dot_prefixed_governance_paths_stay_protected(self):
+        # Regression: lstrip("./") ate the leading dot, so .github/workflows/* never matched and the
+        # agent could rewrite CI without an approval.
+        for rel in (".github/workflows/ci.yml", "./.github/workflows/ci.yml"):
+            protected = guardrails.protected_by(self.root, rel)
+            self.assertIsNotNone(protected, rel)
+            self.assertEqual(protected["tier"], "approve")
+            self.assertEqual(protected["pattern"], ".github/workflows/*")
+
+        absolute = str(self.root / ".github" / "workflows" / "release.yml")
+        self.assertEqual(guardrails.protected_by(self.root, absolute)["tier"], "approve")
+        self.assertEqual(guardrails.check(self.root, path=".github/workflows/ci.yml")["tier"], "approve")
+
+        gate = guardrails.guard_write(self.root, ".github/workflows/ci.yml", kind="write_project_file")
+        self.assertFalse(gate["allowed"])
+        self.assertEqual(gate["status"], "approval_required")
+        guardrails.approve(self.root, gate["request_id"], "Mazin", note="CI change reviewed")
+        self.assertTrue(guardrails.guard_write(self.root, ".github/workflows/ci.yml")["allowed"])
+
+    def test_guard_check_spends_a_single_use_approval(self):
+        # Regression: check() looked the approval up but never spent it, so an approved force-push
+        # stayed allowed on every later check and the use counter stayed at zero.
+        request = guardrails.request_approval(self.root, "git push --force", reason="rewrite the feature branch")
+        guardrails.approve(self.root, request["id"], "Mazin")
+        first = guardrails.check(self.root, action="git push --force")
+        self.assertTrue(first["allowed"])
+        self.assertEqual(first["remaining_uses"], 0)
+        record_path = self.root / ".mes-artifacts" / "approvals" / f"{request['id']}.json"
+        self.assertEqual(json.loads(record_path.read_text(encoding="utf-8"))["uses"], 1)
+
+        second = guardrails.check(self.root, action="git push --force")
+        self.assertFalse(second["allowed"], "a spent approval must not authorise the same action twice")
+        self.assertEqual(mes_cli.main(["guard", "check", str(self.root), "--action", "git push --force"]), 1)
+
+    def test_multi_use_approval_is_spent_one_use_at_a_time(self):
+        request = guardrails.request_approval(self.root, "docker push registry/app:1", reason="publish the image")
+        guardrails.approve(self.root, request["id"], "Mazin", max_uses=2)
+        self.assertTrue(guardrails.check(self.root, action="docker push registry/app:1")["allowed"])
+        self.assertTrue(guardrails.check(self.root, action="docker push registry/app:1")["allowed"])
+        self.assertFalse(guardrails.check(self.root, action="docker push registry/app:1")["allowed"])
+
     def test_guard_scan_finds_destructive_literals(self):
         script = self.root / "ops"
         script.mkdir()
@@ -327,6 +382,60 @@ class ReviewGateTests(V37Base):
         self.assertEqual(res["status"], "failed")
         self.assertIsNone(res["receipt"])
         self.assertTrue(any(b["check"] == "tests" for b in res["blockers"]))
+
+    def test_review_reports_a_test_command_that_cannot_start(self):
+        # Regression: subprocess.run raised FileNotFoundError out of `mes review` instead of a blocker.
+        self._git_repo()
+        (self.root / "test-plan.json").write_text(
+            json.dumps({"test_command": "mes-no-such-interpreter -m unittest discover -s tests"}), encoding="utf-8")
+        code, res = review.run_review(self.root)
+        self.assertEqual(code, 1)
+        self.assertEqual(res["status"], "failed")
+        blocker = next(b for b in res["blockers"] if b["check"] == "tests")
+        self.assertIn("could not start", blocker["message"])
+        self.assertIn("mes-no-such-interpreter", blocker["message"])
+        self.assertIn("error", res["steps"]["tests"])
+
+    def test_python_alias_resolves_to_the_running_interpreter(self):
+        with mock.patch.object(mes_cli.shutil, "which", return_value=None):
+            self.assertEqual(mes_cli._resolve_test_executable("python"), sys.executable)
+            self.assertEqual(mes_cli._resolve_test_executable("python3"), sys.executable)
+            self.assertEqual(mes_cli._resolve_test_executable("node"), "node")
+        with mock.patch.object(mes_cli.shutil, "which", return_value="/usr/bin/python"):
+            # a name that does resolve on PATH is passed through untouched
+            self.assertEqual(mes_cli._resolve_test_executable("python"), "python")
+
+    def test_test_plan_saying_python_runs_when_only_python3_is_installed(self):
+        (self.root / "test-plan.json").write_text(
+            json.dumps({"test_command": 'python -c "import sys; sys.exit(0)"'}), encoding="utf-8")
+        with mock.patch.object(mes_cli.shutil, "which", return_value=None):
+            code, record = mes_cli.run_test_command(self.root)
+        self.assertEqual(code, 0, record)
+        self.assertEqual(record["argv"][0], sys.executable)
+
+    def test_review_reports_notify_tier_notices(self):
+        # Regression: notice findings were counted but never surfaced in review.json or review.md.
+        self._git_repo()
+        (self.root / "docs" / "doc-sources.json").write_text(json.dumps({"sources": []}), encoding="utf-8")
+        _, res = review.run_review(self.root, test_cmd=self._cmd(0))
+        notices = [n for n in res["notices"] if n["check"] == "notify-tier"]
+        self.assertTrue(notices, res)
+        self.assertEqual(notices[0]["file"], "docs/doc-sources.json")
+        self.assertEqual(res["steps"]["diff"]["notices"], len(res["notices"]))
+        self.assertIn("## Notices", (self.root / ".mes-artifacts" / "review.md").read_text(encoding="utf-8"))
+
+    def test_review_is_stale_after_uncommitted_changes(self):
+        # Regression: freshness compared only git HEAD, so uncommitted edits still counted as reviewed.
+        self._git_repo()
+        code, res = review.run_review(self.root, test_cmd=self._cmd(0))
+        self.assertEqual(code, 0, res["blockers"])
+        self.assertTrue(review.review_status(self.root)["current"])
+
+        (self.root / "late_change.py").write_text("VALUE = 1\n", encoding="utf-8")
+        status = review.review_status(self.root)
+        self.assertFalse(status["current"], status)
+        self.assertTrue(status["worktree_dirty"])
+        self.assertIn("working tree", status["reason"])
 
     def test_review_diff_flags_risky_additions(self):
         (self.root / ".gitignore").write_text(".mes-artifacts/\n", encoding="utf-8")

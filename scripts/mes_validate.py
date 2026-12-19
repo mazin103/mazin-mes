@@ -1254,7 +1254,9 @@ def collect_v37_findings(root: Path, profile: str, current_gate: str, cfg: dict[
     if reached(current_gate, "G4-UI") and has_ui:
         findings.extend(check_design_tokens_scale(root))
     if reached(current_gate, "G5"):
-        if cfg.get("has_ai_components", "false").lower() == "true":
+        # G5-11 is an [S C] gate item: current doc sources are required for standard and critical
+        # projects whether or not they ship an AI component, plus for any project that declares one.
+        if profile in ("standard", "critical") or cfg.get("has_ai_components", "false").lower() == "true":
             findings.extend(check_doc_sources(root))
         if profile in ("standard", "critical"):
             findings.extend(check_guardrails_doc(root))

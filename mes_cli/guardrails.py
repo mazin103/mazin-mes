@@ -102,6 +102,25 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _rel_posix(path: str | Path, root: Path | None = None) -> str:
+    """Normalise a path to a root-relative POSIX string without eating a leading dot in a name.
+
+    ``str.lstrip("./")`` strips every leading ``.`` and ``/`` character, so ``.github/workflows/ci.yml``
+    collapsed to ``github/workflows/ci.yml`` and never matched its protected pattern. Strip only
+    complete ``./`` segments, so a dot-prefixed directory name survives.
+    """
+    candidate = Path(path)
+    if root is not None and candidate.is_absolute():
+        try:
+            candidate = candidate.resolve().relative_to(root.resolve())
+        except (OSError, ValueError):
+            pass
+    posix = candidate.as_posix()
+    while posix.startswith("./"):
+        posix = posix[2:]
+    return posix.lstrip("/")
+
+
 def _read_json(path: Path) -> dict[str, Any] | None:
     """Read a JSON object, returning None when the file is missing or invalid."""
     if not path.is_file():
@@ -183,7 +202,7 @@ def tier_for_action(action: str) -> str:
 
 def protected_by(root: Path, rel_path: str) -> dict[str, str] | None:
     """Return the protected-path pattern a relative path matches and the tier it needs."""
-    rel = Path(rel_path).as_posix().lstrip("./")
+    rel = _rel_posix(rel_path, root)
     pol = policy(root)
     for pattern in pol["approve_paths"]:
         if fnmatch.fnmatch(rel, pattern) or rel == pattern:
@@ -225,13 +244,14 @@ def _is_live(record: dict[str, Any]) -> bool:
 def find_approval(root: Path, action: str | None = None, path: str | None = None) -> dict[str, Any] | None:
     """Return a live approval covering this action fingerprint or protected path."""
     action_fp = fingerprint(action) if action else None
-    rel = Path(path).as_posix().lstrip("./") if path else None
+    rel = _rel_posix(path, root) if path else None
     for record in _approvals(root):
         if not _is_live(record):
             continue
         if action_fp and record.get("fingerprint") == action_fp:
             return record
-        if rel and Path(str(record.get("path", ""))).as_posix().lstrip("./") == rel:
+        record_path = str(record.get("path", "")).strip()
+        if rel and record_path and _rel_posix(record_path, root) == rel:
             return record
     return None
 
@@ -276,7 +296,7 @@ def request_approval(
         "fingerprint": action_fp,
         "params_sha256": hashlib.sha256(action.strip().encode("utf-8")).hexdigest()[:16],
         "tool": "mes-guard",
-        "path": Path(path).as_posix() if path else "",
+        "path": _rel_posix(path, root) if path else "",
         "reason": reason.strip(),
         "requested_by": requested_by.strip() or "agent",
         "created_at": _now().isoformat(),
@@ -354,9 +374,18 @@ def check(root: Path, action: str = "", path: str | None = None, actor: str = "c
         "protected_path": protected["pattern"] if protected else None,
         "approval": approval.get("id") if approval else None,
     }
+    consumed = False
     if approval:
+        # A passing check spends the approval it relied on. Approvals are single use by default, so
+        # without this a second identical check stayed allowed forever and the use counter never moved.
+        if tier == "approve" and pol["mode"] == "enforce":
+            _consume(root, approval)
+            consumed = True
         result["remaining_uses"] = max(0, int(approval.get("max_uses", 1)) - int(approval.get("uses", 0)))
-        result["notice"] = f"covered by approval {approval['id']}"
+        result["notice"] = (
+            f"covered by approval {approval['id']}; this use is spent"
+            if consumed else f"covered by approval {approval['id']}"
+        )
     elif tier == "notify":
         result["notice"] = "notify tier: allowed, and the change is recorded for the human"
     elif pol["mode"] == "enforce":
@@ -364,15 +393,16 @@ def check(root: Path, action: str = "", path: str | None = None, actor: str = "c
         result["reason"] = "approve tier without a recorded human approval"
     else:
         result["notice"] = "guard_mode is not enforce: the action is allowed but recorded"
-    _log_decision(root, {"tier": tier, "target": Path(path).as_posix() if path else action.strip(),
+    _log_decision(root, {"tier": tier, "target": _rel_posix(path, root) if path else action.strip(),
                          "decision": "allowed" if result["allowed"] else "blocked", "actor": actor,
-                         "approval": result.get("approval")})
+                         "approval": result.get("approval"), **({"consumed": True} if consumed else {})})
     return result
 
 
 def guard_write(root: Path, rel_path: str, kind: str = "write", requested_by: str = "mes-agent") -> dict[str, Any]:
     """Gate an agent write to a protected path, creating an approval request when needed."""
     root = root.resolve()
+    rel_path = _rel_posix(rel_path, root)
     protected = protected_by(root, rel_path)
     if protected is None:
         return {"allowed": True, "path": rel_path, "tier": "auto"}
