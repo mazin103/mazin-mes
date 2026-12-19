@@ -63,6 +63,15 @@ python scripts/mes.py --help
 
 ## 30-Second Quick Start
 
+### Fastest start: five files (`--minimal`)
+
+```bash
+mes init ./my-app --minimal --lang en
+mes validate --root ./my-app
+```
+
+That writes only `AGENTS.md`, `docs/GUARDRAILS.md`, `.github/workflows/mes-review.yml`, `mes.config.yml`, and the `.mes-artifacts/` line in `.gitignore`, and it validates clean on the first run. Raising the profile later (`mes init ./my-app --profile standard`) adds the full set next to those files without deleting them.
+
 ```bash
 # 1. Auto-initialize MES with full English edition (--lang en) and sync agent adapters
 mes init ./my-app --name "My App" --profile standard --lang en --auto
@@ -120,9 +129,46 @@ mes portfolio ./services --discover
 | `mes score <dir> [--save-baseline] [--ratchet]` | Heuristic quality score (`0–100`) with regression ratchet |
 | `mes report <dir>` | Save `.mes-artifacts/audit-report.md` and `audit-report.json` |
 | `mes dashboard <dir>` | Generate XSS-escaped `.mes-artifacts/dashboard.html` |
-| `mes release-check <dir>` | Block release on high/critical findings, strict gate failures, or score regression |
-| `mes agent run <dir> --goal "..." [--provider auto\|gemini\|deepseek\|openai\|anthropic\|openai-compatible] [--worktree] [--mcp-config FILE] [--allow-checks]` | Run bounded autonomous agent loop (with retries, token tracking, search, git diff, worktree, stdio MCP tools, JSON run log) |
+| `mes arch check \| init <dir>` | Validate or scaffold `docs/ARCHITECTURE_DECISIONS.json`: framework, database, auth and deployment decided before code (`G3`) |
+| `mes ui check \| init <dir>` | Validate the design spec: WCAG contrast report, spacing scale, radius and button states (`G4-UI`) |
+| `mes docs check \| init <dir>` | Require a current documentation source per dependency in `docs/doc-sources.json` (`G5`) |
+| `mes task new \| lint \| list <dir> ...` | Structured task briefs (Context/Task/Constraints/Output shape) and the prompt built from one |
+| `mes decision request \| list \| resolve <dir> ...` | Decisions that stay with the human; a pending blocking decision stops `gate advance` |
+| `mes guard check \| request \| approve \| pending \| scan <dir> ...` | Approval gate for destructive actions and protected files: an agent can request, only a person can approve |
+| `mes review <dir> [--base origin/main] [--cmd "..."] [--skip-tests]` | Pre-ship review: strict validation + secrets + tests + diff review, recorded with a `REVIEW` receipt |
+| `mes errors ingest \| list \| plan \| resolve <dir> ...` | Normalize runtime errors, dedupe by fingerprint, and turn one into a fix task plus a PR draft |
+| `mes release-check <dir>` | Block release on high/critical findings, strict gate failures, review-gate gaps, or score regression |
+| `mes agent run <dir> [--task TASK-001] --goal "..." [--provider auto\|gemini\|deepseek\|openai\|anthropic\|openai-compatible] [--worktree] [--mcp-config FILE] [--allow-checks]` | Run bounded autonomous agent loop (with retries, token tracking, search, git diff, worktree, stdio MCP tools, JSON run log) |
 | `mes agent list \| diff \| apply \| cleanup <dir>` | Inspect, merge, and clean up isolated agent git worktrees |
+
+### Guardrails (v3.7): eight practices the tool actually enforces
+
+v3.7 turns the habits of a disciplined AI-assisted developer into artifacts MES checks, so the rule survives even when the agent forgets it.
+
+| Practice | Artifact it lives in | Command |
+|---|---|---|
+| 1. Architecture decided before code | `docs/ARCHITECTURE_DECISIONS.json` (framework, database, auth, deployment) | `mes arch init` · `mes arch check` |
+| 2. Design spec before screens | `docs/design-tokens.json` (contrast, spacing scale, radius, button states) | `mes ui init` · `mes ui check` |
+| 3. Current docs, not model memory | `docs/doc-sources.json` (source + version + checked date per dependency) | `mes docs init` · `mes docs check` |
+| 4. Structured prompts | `.mes-artifacts/tasks/TASK-*.md` (Context / Task / Constraints / Output shape) | `mes task new` → `mes agent run --task TASK-001` |
+| 5. Decisions go back to the human | `.mes-artifacts/decisions/DEC-*.json`; blocks `mes gate advance` | `mes decision request` · `mes decision resolve` |
+| 6. Approval for destructive work | `docs/GUARDRAILS.md` + `.mes-artifacts/approvals/REQ-*.json` | `mes guard check` · `request` · `approve` |
+| 7. CI gate with review before ship | `mes review` + `.github/workflows/mes-review.yml`, required by `release-check` | `mes review .` |
+| 8. Errors become proposed fixes | `.mes-artifacts/errors/ERR-*.json` + fix task + PR draft | `mes errors ingest` → `mes errors plan` |
+
+Guarded actions are **tiered per action**, not governed by one switch: `auto` runs and is logged, `notify` runs and is reported,
+`approve` is blocked until a named person approves that exact action (bound to actor, tool, target, parameter hash, expiry and a
+single use). New rules and gate items arrive as **warnings** in the release that introduces them and become errors in the next one,
+so upgrading never turns an existing project red overnight.
+
+```bash
+mes arch init ./my-app && mes docs init ./my-app     # scaffold the up-front artifacts
+mes task new ./my-app "Add health endpoint" --task "GET /health returns 200" \
+  --context "app.py serves one route" --constraints "no new dependencies" \
+  --output-shape "endpoint + test" --done-when "pytest tests/test_health.py passes"
+mes guard check ./my-app --action "alembic downgrade -1"     # exits 1 until a human approves
+mes review ./my-app --base origin/main                        # what CI runs on every pull request
+```
 
 ---
 
@@ -130,6 +176,7 @@ mes portfolio ./services --discover
 
 | Profile | When to Use | Scope |
 |---|---|---|
+| **Minimal** | First five minutes on any project: agent rules, guardrails, PR validation | 5 files, no gates — an on-ramp, not a delivery level; raise it before real users |
 | **Lite** | Prototypes, personal tools, scripts without sensitive data | Streamlined gates, lightweight docs, critical-path tests |
 | **Standard** | Production apps with real users (default) | Full `G0–G10` (17 gates), adaptive `test-plan.json`, traceability matrix, CI validation |
 | **Critical** | Finance, healthcare, identity, large-scale PII, regulated systems | Threat modeling, DPIA, DR drills, independent audit |

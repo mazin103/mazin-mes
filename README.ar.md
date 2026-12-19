@@ -46,7 +46,16 @@ mkdir -p "$HOME/.local/share" && curl -fsSL "https://github.com/mazin103/mazin-m
 - **macOS / Linux:** `bash install.sh`
 - **عبر Python محلياً:** `pipx install .` أو `pip install -e .` (يوفّر `mes`، `mazin-mes`، `mes-init`، `mes-validate`).
 
-### 3) الاستخدام خلال 30 ثانية
+### ٣) أسرع بداية: خمسة ملفات (`--minimal`)
+
+```bash
+mes init ./my-app --minimal --lang ar
+mes validate --root ./my-app
+```
+
+يكتب فقط `AGENTS.md` و`docs/GUARDRAILS.md` و`.github/workflows/mes-review.yml` و`mes.config.yml` وسطر `.mes-artifacts/` في `.gitignore`، ويعدّي التحقق من أول مرة. والترقية لاحقاً (`mes init ./my-app --profile standard`) تضيف المجموعة الكاملة بجانبها دون حذف أي منها.
+
+### ٤) الاستخدام خلال 30 ثانية
 ```bash
 # تهيئة ذكية تلقائية (بالعربية أو الإنجليزية --lang en) مع مزامنة الوكلاء وبناء السياق
 mes init ./my-app --name "My App" --profile standard --lang ar --auto
@@ -83,6 +92,17 @@ mes portfolio ./projects --discover --github-summary
 
 # تشغيل الوكيل المقيّد (مع خوادم MCP اختيارية) في شجرة معزولة ثم معاينة ودمج التغييرات
 mes agent run ./my-app --goal "Implement FR-001 with tests" --provider gemini --worktree --mcp-config mcp_config.json --allow-checks
+mes agent run ./my-app --task TASK-001 --worktree   # البرومبت يُبنى من ملف مهمة منظم
+
+# ضوابط 3.7: قرارات قبل الكود، تصميم قبل الشاشات، وثائق حالية، مهام منظمة، قرارات للإنسان، موافقات، مراجعة، وأخطاء
+mes arch init ./my-app && mes docs init ./my-app && mes ui init ./my-app
+mes arch check ./my-app && mes docs check ./my-app && mes ui check ./my-app
+mes task new ./my-app "أضف نقطة صحة" --task "GET /health يرجع 200" --context "app.py فيه مسار واحد" \
+  --constraints "بلا اعتماديات جديدة" --output-shape "نقطة + اختبار" --done-when "pytest tests/test_health.py"
+mes decision request ./my-app --question "أي نموذج مصادقة؟" --option "جلسات" --option "JWT"
+mes guard check ./my-app --action "alembic downgrade -1"   # يخرج 1 حتى يوافق إنسان
+mes review ./my-app --base origin/main                     # ما يشغّله CI على كل Pull Request
+mes errors ingest ./my-app --file error.json --source sentry && mes errors plan ./my-app ERR-xxxxxxxxxx
 mes agent diff ./my-app
 mes agent apply ./my-app
 mes agent cleanup ./my-app --all
@@ -93,6 +113,7 @@ mes agent cleanup ./my-app --all
 ## كيف تختار الـ Profile
 | Profile | متى | مثال |
 |---|---|---|
+| **Minimal** | أول خمس دقائق في أي مشروع: قواعد الوكيل والضوابط وفحص طلبات الدمج | ٥ ملفات بلا بوابات — مدخل لا مستوى تسليم؛ ارقِ قبل أي مستخدم حقيقي |
 | **Lite** | تجربة/سكربت/أداة شخصية بلا بيانات حساسة | محوّل ملفات لمطوّر واحد |
 | **Standard** | منتج له مستخدمون حقيقيون | متجر صغير، SaaS داخلي |
 | **Critical** | مال/صحة/هوية/بيانات شخصية واسعة/تنظيم | بوابة مدفوعات، تطبيق مالي |

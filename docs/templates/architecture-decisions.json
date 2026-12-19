@@ -1,0 +1,44 @@
+{
+  "schema": "mes-architecture-decisions/v1",
+  "project": "TODO",
+  "updated_at": "YYYY-MM-DD",
+  "note": "قرارات تُثبَّت قبل أول سطر كود. الوكيل يبني على هذه القيم ولا يختار بديلاً عنها بنفسه. أي تغيير لاحق = قرار جديد بموافقة إنسان.",
+  "decisions": {
+    "framework": {
+      "choice": "TODO",
+      "rationale": "TODO: لماذا هذا الإطار أو هذه اللغة؟ (20 حرفاً على الأقل)",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO: الاسم",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO: ما الشرط الذي يعيد فتح القرار؟"
+    },
+    "database": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    },
+    "auth": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    },
+    "deployment": {
+      "choice": "TODO",
+      "rationale": "TODO",
+      "alternatives_considered": ["TODO"],
+      "decided_by": "TODO",
+      "decided_at": "YYYY-MM-DD",
+      "status": "decided",
+      "revisit_if": "TODO"
+    }
+  }
+}

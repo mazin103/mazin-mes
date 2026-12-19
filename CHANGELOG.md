@@ -2,6 +2,41 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/). ترتيب زمني عكسي.
 
+## [3.7.0] - 2026-12-19
+الـ٨ ممارسات اللي بيفرق بيها مطوّر بيدير الوكيل عن واحد بيسيبه يدير نفسه، بقت أجزاء فعلية في الإطار: قرارات قبل الكود، تصميم قبل الشاشات، وثائق حالية بدل ذاكرة النموذج، برومبت منظم، قرارات ترجع للإنسان، موافقة على الأفعال المدمِّرة، بوابة مراجعة قبل الدمج، وحلقة أخطاء تنتج إصلاحاً مقترحاً.
+
+### Added
+- **`mes arch check|init`** و`docs/ARCHITECTURE_DECISIONS.json`: أربعة قرارات تُثبَّت قبل أول سطر كود (`framework`, `database`, `auth`, `deployment`) لكل واحد خيار ومبرر (≥ 20 حرفاً) وبدائل وجهة اعتماد وتاريخ. يُفحص في `G3` (`G3-10`) ويرفض `TODO`/`proposed` كأنها قرار.
+- **`mes ui check|init`**: تقرير تباين WCAG لكل زوج ألوان + فحص سلم المسافات (`spacing.scale`) و`radius` و`components.buttons` بحالاتها (`default/hover/focus-visible/disabled/loading`) في `G4-UI` (`G4-UI-08`).
+- **`mes docs check|init`** و`docs/doc-sources.json`: لكل اعتمادية تشغيل مصدر وثائق (إصدار + رابط + تاريخ تحقق ≤ 180 يوماً)، مع فحص تغطية آلي لاعتماديات `pyproject.toml`/`package.json`/`requirements.txt` في `G5` (`G5-11`).
+- **`mes task new|lint|list`** و`docs/templates/TASK_BRIEF.md`: ملف مهمة منظم (`Context` / `Task` / `Constraints` / `Output shape` / `Done when`)، يُفحص بـ`mes task lint`، و`mes agent run --task TASK-001` يبني البرومبت من الملف بدل وصف شفهي (`G5-12`).
+- **`mes decision request|list|resolve`**: القرارات اللي تخص الإنسان (مصادقة، قاعدة بيانات، أي فعل لا رجعة فيه) تُسجَّل بخيارين على الأقل وتوصية، وتُحسم باسم إنسان، وتُقيَّد في `docs/DECISION_LOG.md` كصف في الجدول. القرار المعلّق `blocking` **يمنع `mes gate advance`** ويسمّيه في الأسباب.
+- **`mes guard check|request|approve|pending|scan`** و`docs/GUARDRAILS.md`: ١٥ نمطاً للأفعال المدمِّرة (`rm -rf`, `DROP/TRUNCATE`, `DELETE` بلا شرط، تراجع ترحيل، `git push --force`, `terraform destroy`, `twine upload`, `curl | sh` ...) وقائمة مسارات محمية. الوكيل يطلب، والإنسان يوافق باسمه (`--by`)، والموافقة تنتهي بعد ٢٤ ساعة، و`guard_mode: warn|off` موجود للمشاريع اللي عايزة تحذير بدل منع.
+- **`mes review`** و`.github/workflows/mes-review.yml`: بوابة واحدة تجمع التحقق الصارم + فحص الأسرار + تشغيل الاختبارات + مراجعة الفرق (أسطر تصحيح، `TODO`، تخطي اختبار، مسار محمي بلا موافقة، مصدر بلا اختبار، تغيير > 400 سطر)، وتكتب `.mes-artifacts/review.{json,md}` وتُصدر إيصال `REVIEW` في السلسلة. **`mes release-check` بقى يشترط مراجعة ناجحة على نفس الـcommit** (`G5-14`).
+- **`mes errors ingest|list|plan|resolve`** و`docs/templates/ERROR_MONITORING.md`: تطبيع تقرير خطأ (Sentry/سجل/نص)، بصمة ثابتة تمنع التذاكر المكررة، تقدير خطورة S1–S4، ثم `plan` يُنشئ مهمة منظمة + مسودة Pull Request + اسم فرع (`G9-08`).
+- **الوكيل المدمج:** أداة `request_human_approval`، ورفض الكتابة على المسارات المحمية بحالة `approval_required` مع رقم طلب، و`--task` لبناء البرومبت من ملف مهمة، وتسجيل الطلبات في سجل التشغيل.
+- **قوالب جديدة** (عربي + إنجليزي): `architecture-decisions.json`, `doc-sources.json`, `GUARDRAILS.md`, `TASK_BRIEF.md`, `ERROR_MONITORING.md`، وتوسيع `design-tokens.json` بسلم مسافات وradius وحالات أزرار.
+- **`starter/docs/GUARDRAILS.md`**: كل مشروع جديد يبدأ بسياسة موافقات معلنة بدل ما يخترعها.
+
+- **وضع تهيئة مصغّر `mes init --minimal` (أو `--profile minimal`):** كان `mes init` ينسخ نحو ١٢٢ ملفاً حتى في Lite، وهو أكبر عائق تبنٍّ. الوضع الجديد يكتب خمسة ملفات فقط: `AGENTS.md` قصير (أو مقطع يُضاف لملف موجود دون المساس بمحتواه)، `docs/GUARDRAILS.md` مختصر، `.github/workflows/mes-review.yml` يشغّل `mes validate` على كل طلب دمج، `mes.config.yml` ببروفايل `minimal`، وسطر `.mes-artifacts/` في `.gitignore`. لا قوالب ولا بوابات ولا workflows إصدار أو نشر، ويعدّي `mes validate --strict` من أول مرة.
+- **بروفايل `minimal` في المحقّق:** يقبل الملفات الثلاثة الأساسية فقط (`AGENTS.md`، `docs/GUARDRAILS.md`، `mes.config.yml`) بدل تسعة، ويرفض تسجيل أي بوابة (`current_gate` غير `none`) حتى تُرقّى التهيئة — فالمصغّر مدخل لا مستوى تسليم. الوضع الافتراضي `mes init` لم يتغيّر.
+
+### Fixed
+- **`mes guard check` بقى يستهلك الموافقة اللي بيعتمد عليها:** كان بيلاقي الموافقة الحيّة ويمشي من غير ما يصرف استخداماً، فموافقة على `git push --force` تفضل مسموحة كل مرة وعداد `uses` يفضل صفر. الآن أول فحص ناجح بدرجة `approve` في وضع `enforce` بيخصم استخداماً (`remaining_uses` بيوصل صفر)، والفحص التاني بيرجع يطلب موافقة.
+- **حماية `.github/workflows/*` بقت شغالة فعلاً:** تطبيع المسار بـ`lstrip("./")` كان بياكل النقطة الأولى، فـ`.github/workflows/ci.yml` يتحوّل `github/workflows/ci.yml` وما يطابقش النمط ويرجع `None`. التطبيع بقى يشيل مقاطع `./` كاملة، والمسارات المطلقة جوه المشروع تتحوّل نسبية، والموافقة المسجّلة على المسار بتتطابق صح.
+- **`mes review` ما بيسقطش لو `python` مش موجود في البيئة:** لو أول كلمة في أمر الاختبار `python`/`python3` مش على `PATH` بتتحوّل لـ`sys.executable`، ولو البرنامج لسه مش موجود بيتسجل مانع واضح (`test command could not start`) في `review.json` بدل `FileNotFoundError` وTraceback.
+- **إشعارات `notify` بقت ظاهرة في المراجعة:** نتائج `notice` في مراجعة الفرق كانت بتتحسب وتُهمل؛ بقت تُعاد في `notices` داخل `.mes-artifacts/review.json` وفي قسم `## Notices` في `review.md`.
+- **حداثة المراجعة بقت تشمل شجرة العمل:** `review_status` كان بيقارن الـcommit بس، فتعديلات غير محفوظة تتحسب مراجَعة. بقى يسجّل بصمة `git status` + `diff HEAD` وقت المراجعة ويقارنها، والسبب بيقول إن شجرة العمل اتغيّرت.
+- **`G5-11` بقى يشتغل على `standard`/`critical` بلا شرط `has_ai_components`:** فحص `docs/doc-sources.json` كان مربوطاً بوجود مكوّن AI رغم إن البند مطلوب لأي مشروع `[S C]`؛ بقي يشتغل لهما، ويفضل خارج النطاق لمشروع `lite` بلا AI.
+- **`mes init` كان ينسخ `demo/` و`.devcontainer` جوه كل مشروع جديد:** مجلد العرض فيه رابط مكسور متعمَّد، فكان `validate --strict` بيفشل في كل مشروع مُهيَّأ، و١٩ اختباراً كانت فاشلة على `main` قبل هذا الإصدار. المجلدان بقوا مستثنيين من النسخ ومن فحص الروابط في جذر المستودع (وفحص `mes validate demo` نفسه شغّال زي ما هو).
+
+### Changed
+- **الموافقات بقت درجات خطر لكل فعل، مش مفتاح واحد:** `auto` (قابل للتراجع → يُنفَّذ ويُسجَّل)، `notify` (ملحوظ لكنه قابل للتراجع، أو ملف بيخدمه الوكيل زي `doc-sources` و`design-tokens` → يُنفَّذ ويظهر في المراجعة)، `approve` (لا رجعة فيه أو ملف حوكمة → يُمنع). الموافقة مربوطة بالفعل نفسه (الفاعل، الأداة، الهدف، `params_sha256`، وقت، صلاحية ٢٤ ساعة، **استخدام واحد**)، وكل قرار يُسجَّل في `.mes-artifacts/guard-log.jsonl`. `guard_mode` بقي مفتاح طوارئ (`enforce|warn|off`).
+- **دورة حياة للقواعد وبنود البوابات:** كل قاعدة جديدة تحمل نافذة (`RULE_LIFECYCLE`) وكل بند بوابة جديد كذلك (`GATE_ITEM_LIFECYCLE`): تحذير في إصدار التقديم ثم خطأ في الإصدار التالي. مشروع على 3.6.3 لا يرى قواعد 3.7، ومشروع على 3.7.0 يراها تحذيراً، ومن يرفع `mes_version` إلى 3.8.0 يراها خطأً.
+- **بنود بوابات جديدة بدرجات مختلفة:** `G3-10`, `G5-11`, `G5-13` للـ`standard` و`critical` فقط (ملفات قرارات ووثائق وسياسة موافقات = تكلفة على مشروع سكربت شخصي)، و`G5-12` (المهام المنظمة) للثلاثة لأنها بلا تكلفة أدوات، و`G4-UI-08`, `G5-14`, `G9-08` للـ`standard` و`critical`، في `checklists/QUALITY_GATES.md` ونسختها الإنجليزية.
+- `AGENTS.md` §18 و`standard/04, 05, 06, 08, 12` بقت تشرح الضوابط الثمانية وأوامرها، وتعليمات الوكيل المتزامنة (`CLAUDE.md`, `.cursor`, Copilot, `GEMINI.md`) بقت تذكر الموافقات وبوابة المراجعة.
+- متطلبات `FR-008..FR-015` في `docs/SRS.md` و`docs/TRACEABILITY_MATRIX.md` مع اختباراتها في `tests/test_v37_guardrails.py`.
+
 ## [3.6.3] - 2026-12-07
 ### Changed
 - **نشر PyPI عبر الـworkflow:** نسخة 3.6.2 اترفعت بـ`twine` من جهاز محلي، فصفحة PyPI عرضت تحذير «Loss of provenance» لأن الحزمة مفيهاش إثبات إنها اتبنت من الريبو. 3.6.3 اتنشرت من `.github/workflows/release-pypi.yml` بـTrusted Publishing، فالحزمة بقت موقّعة بـattestation والتحذير اترفع. مفيش أي تغيير في الكود ولا في السلوك.

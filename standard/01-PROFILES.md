@@ -9,6 +9,11 @@
 
 عند الشك: الأعلى. تغيير الـ Profile قرار يُسجَّل في `docs/DECISION_LOG.md`. **الترقية إلزامية** عندما يتجاوز المشروع شروط مستواه.
 
+## المستوى صفر — Minimal (أول خمس دقائق)
+`mes init . --minimal` (أو `--profile minimal`) يكتب خمسة ملفات فقط: `AGENTS.md` قصير، `docs/GUARDRAILS.md` مختصر، `.github/workflows/mes-review.yml`، `mes.config.yml`، وسطر `.mes-artifacts/` في `.gitignore`. لا بوابات ولا وثائق كاملة، و`mes validate --strict` يمرّ عليه من أول مرة.
+
+هو **مدخل لا مستوى تسليم**: لا يسجّل بوابات — المحقّق يرفض `current_gate` غير `none` في هذا البروفايل — والترقية إلى Lite أو Standard إلزامية قبل أي مستخدم حقيقي أو بيانات شخصية أو مصادقة أو دفع. الترقية لا تحذف شيئاً: `mes init . --profile standard` يضيف الملفات الكاملة بجانب الموجودة.
+
 ## ما يتغير بين المستويات
 
 | المجال | Lite | Standard | Critical |

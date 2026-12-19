@@ -3,4 +3,4 @@
 
 """Mazin Engineering Standard (MES) & Workbench package."""
 
-__version__ = "3.6.3"
+__version__ = "3.7.0"

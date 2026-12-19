@@ -1,0 +1,44 @@
+{
+  "schema": "mes-architecture-decisions/v1",
+  "project": "Mazin Engineering Standard (MES)",
+  "updated_at": "2026-12-13",
+  "note": "MES applies its own rule: these four choices are fixed before code, and changing one is a new decision with the owner's approval (see docs/DECISION_LOG.md).",
+  "decisions": {
+    "framework": {
+      "choice": "Python 3.10+ standard library only, packaged as the `mes_cli` CLI (argparse subcommands, no runtime dependencies)",
+      "rationale": "The standard has to run wherever the developer's agent already runs: a Codespace, a Windows laptop, a CI runner. Zero runtime dependencies means `pipx install mazin-mes` cannot break because of a transitive package, and the validator can be executed as a standalone script straight from a checkout.",
+      "alternatives_considered": ["Node/TypeScript CLI", "Go single binary", "Python with click + rich"],
+      "decided_by": "Mazin Mohamed",
+      "decided_at": "2026-12-06",
+      "status": "decided",
+      "revisit_if": "A required capability (structured diffing, terminal UI, plugin sandbox) cannot be built in the standard library without duplicating a maintained library."
+    },
+    "database": {
+      "choice": "No database. State lives in flat files the developer can read: mes.config.yml, docs/*.md, docs/*.json, and hash-chained JSON receipts in .mes-artifacts/receipts/",
+      "rationale": "Every gate, decision and receipt must be reviewable in a pull request and verifiable offline with sha256sum. A database would hide the evidence behind a server and break the offline `mes verify` guarantee.",
+      "alternatives_considered": ["SQLite index of receipts", "Postgres for team mode", "Git notes instead of JSON receipts"],
+      "decided_by": "Mazin Mohamed",
+      "decided_at": "2026-12-06",
+      "status": "decided",
+      "revisit_if": "Team/portfolio usage needs cross-repository queries that scanning the filesystem cannot answer in reasonable time."
+    },
+    "auth": {
+      "choice": "No account system inside MES. LLM provider credentials come from environment variables (GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, DEEPSEEK_API_KEY) and are never written by MES",
+      "rationale": "MES is a local tool that acts on the developer's own project; a local login would add a credential store without adding a security boundary. Provider keys stay in the environment the developer already controls, and agent runs never print them.",
+      "alternatives_considered": ["Local keyring", "MES-managed vault", "OAuth device flow per provider"],
+      "decided_by": "Mazin Mohamed",
+      "decided_at": "2026-12-06",
+      "status": "decided",
+      "revisit_if": "MES gains a hosted component or shared team state, which would introduce a real principal to authenticate."
+    },
+    "deployment": {
+      "choice": "PyPI (`mazin-mes`) published by the GitHub release workflow through PyPI Trusted Publishing, source on github.com/mazin103/mazin-mes, docs/templates bundled into the wheel",
+      "rationale": "Trusted publishing gives the package a provenance attestation tied to the repository, which manual `twine upload` cannot. Bundling templates into the wheel keeps `mes init` working offline, and the devcontainer/Codespace path gives testers a try-it without installing.",
+      "alternatives_considered": ["Manual twine upload", "Homebrew formula", "npm wrapper", "GitHub-only distribution"],
+      "decided_by": "Mazin Mohamed",
+      "decided_at": "2026-12-07",
+      "status": "decided",
+      "revisit_if": "A second distribution channel (winget, apt, docker image) is requested often enough to justify the release surface."
+    }
+  }
+}

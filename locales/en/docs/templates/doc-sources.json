@@ -1,0 +1,15 @@
+{
+  "schema": "mes-doc-sources/v1",
+  "project": "TODO",
+  "policy": "Before any third-party API call: resolve the current documentation (MCP or the vendor site) and record the source and version here. Never rely on model memory.",
+  "checked_at": "YYYY-MM-DD",
+  "sources": [
+    {
+      "name": "TODO-dependency",
+      "version": "TODO",
+      "docs_url": "https://example.com/docs",
+      "retrieved_via": "mcp",
+      "checked_at": "YYYY-MM-DD"
+    }
+  ]
+}

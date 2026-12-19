@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Mazin Mohamed
 # SPDX-License-Identifier: MIT
-"""MES v3.6.3 — Unified Mazin Engineering Standard & Workbench CLI."""
+"""MES v3.7.0 — Unified Mazin Engineering Standard & Workbench CLI."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +19,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from mes_cli import __version__, enterprise, spec_ops, v35_ops, validate as mes_validate
+from mes_cli import (
+    __version__,
+    blueprint,
+    enterprise,
+    errors_ops,
+    guardrails,
+    minimal_init,
+    spec_ops,
+    tasks,
+    v35_ops,
+    validate as mes_validate,
+)
 from mes_cli.resources import configure_utf8, resolve_mes_home
 
 IGNORE = {
@@ -52,6 +63,9 @@ INIT_EXCLUDED_EXACT = {
     "docs/USER_GUIDE.md",
     "docs/SPEC_ARCHIVE.md",
     "docs/MES_TEST_RESULTS.md",
+    # MES's own decided state, not a starter: a new project records its own decisions.
+    "docs/ARCHITECTURE_DECISIONS.json",
+    "docs/doc-sources.json",
     "test-plan.json",
     "pyproject.toml",
     "requirements-dev.txt",
@@ -64,9 +78,12 @@ INIT_EXCLUDED_EXACT = {
 INIT_EXCLUDED_DIRS = {
     ".git", "__pycache__", ".mes-artifacts", "mes-artifacts", ".mes-venv",
     "tests", "mes_cli", "antigravity-plugin", "cli-wrappers", "locales", "skills", "starter",
+    # The try-it sandbox (demo/) and its devcontainer carry a deliberate broken link for the
+    # walkthrough, so they must never be copied into a real project.
+    "demo", ".devcontainer",
 }
 
-PROFILES = ("lite", "standard", "critical")
+PROFILES = ("minimal", "lite", "standard", "critical")
 MODES = ("new", "existing", "feature", "bugfix", "refactor", "audit")
 LANGS = ("ar", "en", "bilingual")
 
@@ -304,14 +321,19 @@ def init_project(
     mode: str = "new",
     lang: str = "ar",
     src: Path | None = None,
+    minimal: bool = False,
 ) -> dict[str, Any]:
     """Scaffold MES non-destructively into target using Arabic starter or English locale."""
+    if minimal:
+        profile = minimal_init.PROFILE
     if profile not in PROFILES:
         raise SystemExit(f"Invalid profile: {profile}")
     if mode not in MODES:
         raise SystemExit(f"Invalid mode: {mode}")
     if lang not in LANGS:
         raise SystemExit(f"Invalid language: {lang}")
+    if profile == minimal_init.PROFILE:
+        return minimal_init.init_minimal(target, name=name, mode=mode, lang=lang)
 
     src_resolved = (src or resolve_mes_home()).resolve()
     target_resolved = target.expanduser().resolve()
@@ -663,6 +685,20 @@ def render_dashboard_html(result: dict[str, Any], quality: dict[str, Any]) -> st
     )
 
 
+def _resolve_test_executable(token: str) -> str:
+    """Return a runnable program for the first token of a test command.
+
+    A test plan may say ``python`` where only ``python3`` is installed (or the reverse on Windows).
+    Falling back to the interpreter that runs mes keeps ``mes review`` reporting instead of dying
+    with FileNotFoundError on a machine where the declared name is simply not on PATH.
+    """
+    if shutil.which(token):
+        return token
+    if Path(token).name.lower() in ("python", "python3", "python.exe", "python3.exe"):
+        return sys.executable
+    return token
+
+
 def run_test_command(root: Path, cmd_override: str | None = None) -> tuple[int, dict[str, Any]]:
     """Run declared or explicit test command via stdlib subprocess and persist .mes-artifacts/test-run.json."""
     root = root.resolve()
@@ -683,25 +719,38 @@ def run_test_command(root: Path, cmd_override: str | None = None) -> tuple[int, 
         (t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in ('"', "'") else t)
         for t in raw_tokens
     ]
+    if argv:
+        argv[0] = _resolve_test_executable(argv[0])
     started = time.monotonic()
-    proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", shell=False)
+    error = ""
+    try:
+        proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", shell=False)
+        returncode, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
+    except OSError as exc:
+        # A missing interpreter or an unreadable working directory is a blocker with a reason, not a
+        # traceback out of the review gate.
+        error = f"{type(exc).__name__}: {exc}"
+        returncode, stdout, stderr = 127, "", ""
     elapsed = round(time.monotonic() - started, 3)
     record = {
         "command": cmd_str,
         "argv": argv,
-        "returncode": proc.returncode,
-        "status": "passed" if proc.returncode == 0 else "failed",
+        "returncode": returncode,
+        "status": "passed" if returncode == 0 else "failed",
         "duration_s": elapsed,
-        "stdout_tail": "\n".join(proc.stdout.splitlines()[-30:]),
-        "stderr_tail": "\n".join(proc.stderr.splitlines()[-30:]),
+        "stdout_tail": "\n".join(stdout.splitlines()[-30:]),
+        "stderr_tail": "\n".join(stderr.splitlines()[-30:]),
         "executed_at": datetime.now(timezone.utc).isoformat(),
     }
+    if error:
+        record["error"] = f"could not run `{cmd_str}`: {error}"
     out_dir = root / ".mes-artifacts"
     out_dir.mkdir(exist_ok=True)
     out_file = out_dir / "test-run.json"
     out_file.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
     record["artifact"] = str(out_file)
-    return (0 if proc.returncode == 0 else 1), record
+    return (0 if returncode == 0 else 1), record
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -715,6 +764,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("path", type=Path)
     a.add_argument("--name", default=None, help="Project name")
     a.add_argument("--profile", default="standard", choices=PROFILES)
+    a.add_argument("--minimal", action="store_true", help="Five-file setup (same as --profile minimal)")
     a.add_argument("--mode", default="new", choices=MODES)
     a.add_argument("--lang", default="ar", choices=LANGS)
     a.add_argument("--auto", action="store_true", help="Auto-detect existing project mode, sync adapters, and generate context")
@@ -826,6 +876,123 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("path", type=Path)
     tr.add_argument("--cmd", dest="test_cmd", default=None, help="Explicit test command (defaults to test_command in test-plan.json)")
 
+    bp = sub.add_parser(
+        "arch", help="Check or scaffold the up-front architecture decisions (framework/database/auth/deployment)",
+    )
+    bpsub = bp.add_subparsers(dest="arch_cmd", required=True)
+    bpc = bpsub.add_parser("check", help="Validate docs/ARCHITECTURE_DECISIONS.json")
+    bpc.add_argument("path", nargs="?", type=Path, default=Path("."))
+    bpi = bpsub.add_parser("init", help="Create docs/ARCHITECTURE_DECISIONS.json from the MES template")
+    bpi.add_argument("path", nargs="?", type=Path, default=Path("."))
+    bpi.add_argument("--name", default=None, help="Project name recorded in the file")
+
+    uicmd = sub.add_parser("ui", help="Check the design spec: tokens, contrast, spacing and button states")
+    uisub = uicmd.add_subparsers(dest="ui_cmd", required=True)
+    uichk = uisub.add_parser("check", help="Validate docs/design-tokens.json and report contrast ratios")
+    uichk.add_argument("path", nargs="?", type=Path, default=Path("."))
+    uiini = uisub.add_parser("init", help="Create docs/design-tokens.json from the MES template")
+    uiini.add_argument("path", nargs="?", type=Path, default=Path("."))
+    uiini.add_argument("--name", default=None, help="Project name recorded in the file")
+
+    dcmd = sub.add_parser("docs", help="Check that each dependency has a current documentation source")
+    dsub = dcmd.add_subparsers(dest="docs_cmd", required=True)
+    dchk = dsub.add_parser("check", help="Validate docs/doc-sources.json coverage and freshness")
+    dchk.add_argument("path", nargs="?", type=Path, default=Path("."))
+    dini = dsub.add_parser("init", help="Create docs/doc-sources.json seeded with declared dependencies")
+    dini.add_argument("path", nargs="?", type=Path, default=Path("."))
+    dini.add_argument("--name", default=None, help="Project name recorded in the file")
+
+    tk = sub.add_parser("task", help="Structured task briefs: context, task, constraints, output shape")
+    tksub = tk.add_subparsers(dest="task_cmd", required=True)
+    tkn = tksub.add_parser("new", help="Create a structured task brief")
+    tkn.add_argument("path", type=Path)
+    tkn.add_argument("title")
+    tkn.add_argument("--task", dest="task_body", required=True, help="What is wanted (Task section)")
+    tkn.add_argument("--context", default="", help="What already exists")
+    tkn.add_argument("--constraints", default="", help="What is forbidden")
+    tkn.add_argument("--output-shape", default="", help="What the finished work looks like")
+    tkn.add_argument("--done-when", default="", help="The check that proves it is finished")
+    tkn.add_argument("--requested-by", default="human")
+    tkl = tksub.add_parser("lint", help="Check every task brief for missing sections")
+    tkl.add_argument("path", nargs="?", type=Path, default=Path("."))
+    tkls = tksub.add_parser("list", help="List task briefs")
+    tkls.add_argument("path", nargs="?", type=Path, default=Path("."))
+
+    dec = sub.add_parser("decision", help="Decisions that belong to the human, recorded and blocking")
+    decsub = dec.add_subparsers(dest="decision_cmd", required=True)
+    decr = decsub.add_parser("request", help="Record a pending decision with at least two options")
+    decr.add_argument("path", type=Path)
+    decr.add_argument("--question", required=True)
+    decr.add_argument("--option", action="append", required=True, help="Repeat once per option")
+    decr.add_argument("--recommended", default=None)
+    decr.add_argument("--context", default="")
+    decr.add_argument("--requested-by", default="agent")
+    decr.add_argument("--non-blocking", action="store_true", help="Do not block gate advancement")
+    decl = decsub.add_parser("list", help="List decisions (default: pending)")
+    decl.add_argument("path", nargs="?", type=Path, default=Path("."))
+    decl.add_argument("--status", default="pending", choices=("pending", "resolved", "all"))
+    decs = decsub.add_parser("resolve", help="Record the human's choice")
+    decs.add_argument("path", type=Path)
+    decs.add_argument("decision_id")
+    decs.add_argument("--choice", required=True)
+    decs.add_argument("--by", required=True)
+    decs.add_argument("--rationale", default="")
+
+    gd = sub.add_parser("guard", help="Approval gate for destructive actions and protected files")
+    gdsub = gd.add_subparsers(dest="guard_cmd", required=True)
+    gdchk = gdsub.add_parser("check", help="Decide whether an action or protected-path write is allowed")
+    gdchk.add_argument("path", type=Path)
+    gdchk.add_argument("--action", default="", help="Command or action text to classify")
+    gdchk.add_argument("--file", dest="target_file", default=None, help="Relative path being written")
+    gdreq = gdsub.add_parser("request", help="Record an approval request for a human")
+    gdreq.add_argument("path", type=Path)
+    gdreq.add_argument("--action", required=True)
+    gdreq.add_argument("--reason", default="")
+    gdreq.add_argument("--file", dest="target_file", default=None)
+    gdreq.add_argument("--requested-by", default="agent")
+    gdapp = gdsub.add_parser("approve", help="Human approval (or --deny) for a pending request")
+    gdapp.add_argument("path", type=Path)
+    gdapp.add_argument("request_id")
+    gdapp.add_argument("--by", required=True, help="Name of the person approving")
+    gdapp.add_argument("--note", default="")
+    gdapp.add_argument("--deny", action="store_true")
+    gdapp.add_argument("--uses", type=int, default=None, help="How many times this approval may be used (default 1)")
+    gdpen = gdsub.add_parser("pending", help="List approval requests awaiting a human")
+    gdpen.add_argument("path", nargs="?", type=Path, default=Path("."))
+    gdscan = gdsub.add_parser("scan", help="Scan scripts and workflows for destructive command literals")
+    gdscan.add_argument("path", nargs="?", type=Path, default=Path("."))
+
+    rv = sub.add_parser("review", help="Pre-ship review gate: standard, secrets, tests and diff in one record")
+    rv.add_argument("path", nargs="?", type=Path, default=Path("."))
+    rv.add_argument("--base", default="HEAD", help="Git base to diff against (for CI: origin/main)")
+    rv.add_argument("--cmd", dest="test_cmd", default=None, help="Override the declared test command")
+    rv.add_argument("--skip-tests", action="store_true")
+    rv.add_argument("--no-receipt", action="store_true", help="Do not write the hash-chained REVIEW receipt")
+
+    er = sub.add_parser("errors", help="Triage runtime errors into a fix task and a pull-request draft")
+    ersub = er.add_subparsers(dest="errors_cmd", required=True)
+    ering = ersub.add_parser("ingest", help="Ingest an error payload (JSON) or a raw traceback")
+    ering.add_argument("path", type=Path)
+    ering.add_argument("--file", dest="error_file", type=Path, default=None)
+    ering.add_argument("--text", dest="error_text", default=None)
+    ering.add_argument("--source", default="generic", help="Where the report came from (sentry, webhook, log)")
+    ering.add_argument("--environment", default="")
+    ering.add_argument("--release", default="")
+    ering.add_argument("--severity", default=None, choices=errors_ops.SEVERITIES)
+    erl = ersub.add_parser("list", help="List triaged errors")
+    erl.add_argument("path", nargs="?", type=Path, default=Path("."))
+    erl.add_argument("--status", default=None, choices=errors_ops.STATUSES)
+    erp = ersub.add_parser("plan", help="Create a structured fix task and PR draft for an error")
+    erp.add_argument("path", type=Path)
+    erp.add_argument("error_id")
+    erp.add_argument("--owner", default="agent")
+    erp.add_argument("--branch", default=None)
+    err = ersub.add_parser("resolve", help="Mark an error fixed or ignored")
+    err.add_argument("path", type=Path)
+    err.add_argument("error_id")
+    err.add_argument("--note", default="")
+    err.add_argument("--status", default="fixed", choices=errors_ops.STATUSES)
+
     ag = sub.add_parser("agent", help="Run bounded autonomous AI engineering agent & worktree tools")
     agsub = ag.add_subparsers(dest="agent_cmd", required=True)
     ar = agsub.add_parser("run", help="Analyze and work on a project using configured LLM provider")
@@ -838,6 +1005,7 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--allow-checks", action="store_true", help="Allow allowlisted local checks")
     ar.add_argument("--worktree", action="store_true", help="Run agent edits inside an isolated git worktree")
     ar.add_argument("--mcp-config", type=Path, default=None, help="Optional mcp_config.json path for allowlisted stdio MCP tools")
+    ar.add_argument("--task", default=None, help="Structured task brief id (e.g. TASK-001) from `mes task new`")
 
     agl = agsub.add_parser("list", help="List isolated agent worktrees and recent run logs")
     agl.add_argument("path", type=Path)
@@ -863,7 +1031,14 @@ def main(argv: list[str] | None = None) -> int:
             has_files = any(True for _ in files_under(args.path))
             if has_files and chosen_mode == "new":
                 chosen_mode = "existing"
-        res = init_project(args.path, name=args.name, profile=args.profile, mode=chosen_mode, lang=args.lang)
+        res = init_project(args.path, name=args.name, profile=args.profile, mode=chosen_mode, lang=args.lang, minimal=args.minimal)
+        if res.get("minimal"):
+            print(
+                f"Minimal setup: {res['copied']} files created, {res['updated']} updated, {res['skipped']} skipped. "
+                f"Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}"
+            )
+            print("Next: run mes validate --root . — add the full standard later with: mes init . --profile standard")
+            return 0
         print(f"Initialized {res['copied']} files (skipped {res['skipped']}). Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}")
         if args.auto:
             spec_ops.sync_agents(args.path, force=False)
@@ -984,6 +1159,7 @@ def main(argv: list[str] | None = None) -> int:
                 base_url=args.base_url,
                 worktree=args.worktree,
                 mcp_config=args.mcp_config,
+                task=args.task,
             )
         if args.agent_cmd == "list":
             print(json.dumps(mes_agent.list_agent_worktrees(args.path), indent=2, ensure_ascii=False))
@@ -997,6 +1173,120 @@ def main(argv: list[str] | None = None) -> int:
         if args.agent_cmd == "cleanup":
             print(json.dumps(mes_agent.cleanup_agent_worktrees(args.path, args.run_id, remove_all=args.all), indent=2, ensure_ascii=False))
             return 0
+        return 0
+
+    if args.cmd == "arch":
+        if args.arch_cmd == "init":
+            print(json.dumps(blueprint.scaffold_architecture(args.path, args.name), indent=2, ensure_ascii=False))
+            return 0
+        res = blueprint.report("architecture", args.path)
+        res["decisions"] = blueprint.architecture_summary(args.path)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res["status"] == "pass" else 1
+
+    if args.cmd == "ui":
+        if args.ui_cmd == "init":
+            print(json.dumps(blueprint.scaffold_design_tokens(args.path, args.name), indent=2, ensure_ascii=False))
+            return 0
+        res = blueprint.report("design-tokens", args.path)
+        res["contrast"] = blueprint.contrast_report(args.path)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res["status"] == "pass" else 1
+
+    if args.cmd == "docs":
+        if args.docs_cmd == "init":
+            print(json.dumps(blueprint.scaffold_doc_sources(args.path, args.name), indent=2, ensure_ascii=False))
+            return 0
+        res = blueprint.report("doc-sources", args.path)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res["status"] == "pass" else 1
+
+    if args.cmd == "task":
+        if args.task_cmd == "new":
+            print(json.dumps(tasks.new_task(
+                args.path, args.title, args.task_body, context=args.context, constraints=args.constraints,
+                output_shape=args.output_shape, done_when=args.done_when, requested_by=args.requested_by,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        if args.task_cmd == "lint":
+            res = tasks.lint_tasks(args.path)
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return 0 if res["status"] == "pass" else 1
+        print(json.dumps(tasks.list_tasks(args.path), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "decision":
+        if args.decision_cmd == "request":
+            print(json.dumps(guardrails.request_decision(
+                args.path, args.question, args.option, recommended=args.recommended,
+                blocking=not args.non_blocking, context=args.context, requested_by=args.requested_by,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        if args.decision_cmd == "resolve":
+            print(json.dumps(guardrails.resolve_decision(
+                args.path, args.decision_id, args.choice, args.by, rationale=args.rationale,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        status = None if args.status == "all" else args.status
+        print(json.dumps(guardrails.list_decisions(args.path, status), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "guard":
+        if args.guard_cmd == "check":
+            res = guardrails.check(args.path, action=args.action, path=args.target_file)
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return 0 if res["allowed"] else 1
+        if args.guard_cmd == "request":
+            print(json.dumps(guardrails.request_approval(
+                args.path, args.action, reason=args.reason, requested_by=args.requested_by, path=args.target_file,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        if args.guard_cmd == "approve":
+            print(json.dumps(guardrails.approve(
+                args.path, args.request_id, args.by, note=args.note, deny=args.deny, max_uses=args.uses,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        if args.guard_cmd == "pending":
+            print(json.dumps(guardrails.pending_requests(args.path), indent=2, ensure_ascii=False))
+            return 0
+        print(json.dumps(guardrails.scan(args.path), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "review":
+        from mes_cli import review as mes_review
+        code, res = mes_review.run_review(
+            args.path, base=args.base, test_cmd=args.test_cmd,
+            skip_tests=args.skip_tests, issue_receipt=not args.no_receipt,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return code
+
+    if args.cmd == "errors":
+        if args.errors_cmd == "ingest":
+            if args.error_file is not None:
+                raw = args.error_file.read_text(encoding="utf-8", errors="replace")
+            elif args.error_text is not None:
+                raw = args.error_text
+            else:
+                raw = sys.stdin.read()
+            try:
+                payload: Any = json.loads(raw)
+            except json.JSONDecodeError:
+                payload = raw
+            print(json.dumps(errors_ops.ingest_error(
+                args.path, payload, source=args.source, environment=args.environment,
+                release=args.release, severity=args.severity,
+            ), indent=2, ensure_ascii=False))
+            return 0
+        if args.errors_cmd == "plan":
+            print(json.dumps(errors_ops.plan_fix(args.path, args.error_id, owner=args.owner, branch=args.branch),
+                             indent=2, ensure_ascii=False))
+            return 0
+        if args.errors_cmd == "resolve":
+            print(json.dumps(errors_ops.resolve_error(args.path, args.error_id, note=args.note, status=args.status),
+                             indent=2, ensure_ascii=False))
+            return 0
+        print(json.dumps(errors_ops.list_errors(args.path, args.status), indent=2, ensure_ascii=False))
         return 0
 
     if args.cmd == "detect":
@@ -1082,8 +1372,23 @@ def main(argv: list[str] | None = None) -> int:
         ratchet_failed = r_res.get("ratchet") == "checked" and not r_res.get("passed", True)
         if ratchet_failed:
             blockers.append({"severity": "high", "check": "quality-ratchet", "message": "Score regressed below saved .mes-artifacts/baseline.json", "file": ".mes-artifacts/baseline.json"})
-        blocked = bool(blockers) or strict_failed or ratchet_failed
-        print("RELEASE REVIEW: " + ("BLOCKED — resolve high-severity, strict MES, or ratchet findings." if blocked else "PRELIMINARY PASS — human approval and project-specific tests still required."))
+        from mes_cli import review as mes_review
+        review_res = mes_review.review_status(args.path)
+        review_failed = not review_res.get("current")
+        if review_failed:
+            blockers.append({
+                "severity": "high",
+                "check": "review-gate",
+                "message": review_res.get("reason", "review missing or stale"),
+                "file": ".mes-artifacts/review.json",
+            })
+        blocked = bool(blockers) or strict_failed or ratchet_failed or review_failed
+        verdict = (
+            "BLOCKED — resolve high-severity, strict MES, review-gate, or ratchet findings."
+            if blocked else
+            "PRELIMINARY PASS — human approval and project-specific tests still required."
+        )
+        print("RELEASE REVIEW: " + verdict)
         for b in blockers[:10]:
             print(f" - [{b['check']}] {b['message']} ({b['file']})")
         print("Verify tests, build, backups, rollback, privacy, licensing, monitoring, and deployment approval before release.")

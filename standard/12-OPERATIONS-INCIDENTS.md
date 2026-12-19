@@ -43,3 +43,12 @@
 
 ## نهاية العمر (Decommissioning)
 خطة تعطيل: إشعار المستخدمين، تصدير/ترحيل البيانات، حذف آمن وفق الاحتفاظ، إلغاء الأسرار والـ DNS والموارد.
+
+## حلقة الأخطاء: من الخطأ إلى إصلاح مقترح (v3.7)
+1. **الاستقبال:** `mes errors ingest <dir> --file error.json --source sentry` (أو `--text` لـtraceback من السجل).
+2. **التطبيع والبصمة:** النوع، الرسالة، أعلى إطار (`file:line in function`)، البيئة، الإصدار؛ ونفس الخطأ لا يفتح تذكرة ثانية
+   بل يزيد `occurrences` ويحدّث `last_seen`.
+3. **التخطيط:** `mes errors plan <dir> ERR-xxxx` يُنشئ مهمة منظمة + مسودة Pull Request + اسم فرع.
+4. **الإصلاح والتحقق:** اختبار انحدار يفشل قبل الإصلاح وينجح بعده (`mes bug assess` / `mes bug verify`)، ثم `mes review`.
+5. **الإغلاق:** `mes errors resolve <dir> ERR-xxxx --note "..."` (وليس الإغلاق الصامت).
+القالب: `docs/templates/ERROR_MONITORING.md`. البيانات الشخصية داخل تقارير الأخطاء تُنظَّف قبل الحفظ أو المشاركة.

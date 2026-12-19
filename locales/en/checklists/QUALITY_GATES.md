@@ -43,6 +43,7 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G3-07 [S C] Dependencies and tech choices vetted (version, support, vulnerabilities, license).
 - [ ] G3-08 [C] Independent architecture review completed.
 - [ ] G3-09 [S C] (If AI is used) A0–A3 classification and AI System Card completed.
+- [ ] G3-10 [S C] `docs/ARCHITECTURE_DECISIONS.json` declares framework/database/auth/deployment with rationale and approver **before** the first line of code.
 
 ## G3b — Extensibility & Integration Contracts
 - [ ] G3B-01 [L S C] `docs/contracts-index.json` documents the integration table or declares `"standalone": true`.
@@ -75,6 +76,7 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G4-UI-05 [S C] `docs/UX_UI_SPEC.md` defines Arabic BiDi and `Intl/CLDR` formatting rules for numbers, dates, and currencies.
 - [ ] G4-UI-06 [S C] (Manual) Keyboard navigation and Arabic screen-reader verification log recorded in `docs/UX_UI_SPEC.md`.
 - [ ] G4-UI-07 [C] (Manual) Interactive prototype sign-off at `200%` zoom and `320px` reflow recorded.
+- [ ] G4-UI-08 [S C] `docs/design-tokens.json` declares a spacing scale (`spacing.scale`), `radius`, and `components.buttons` with button states (default/hover/focus-visible/disabled/loading).
 
 ## G5 — Development
 - [ ] G5-01 [L S C] Code builds and runs with documented, reproducible commands.
@@ -87,6 +89,10 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G5-08 [S C] CHANGELOG and operations/README docs updated.
 - [ ] G5-09 [S C] Traceability updated (Requirement → Component → Test).
 - [ ] G5-10 [C] Signed commits and strict branch protection enforced.
+- [ ] G5-11 [S C] `docs/doc-sources.json` covers every runtime dependency with a current doc source (version + URL + checked date).
+- [ ] G5-12 [L S C] Every agent task starts from a structured brief (Context/Task/Constraints/Output shape) checked by `mes task lint`.
+- [ ] G5-13 [S C] `docs/GUARDRAILS.md` declares protected paths, approval owners and destructive actions, enforced by `mes guard`.
+- [ ] G5-14 [S C] CI runs `mes review` on every pull request and publishes the review artifact.
 
 ## G5b — Layer Implementation (Backend / Frontend / Database)
 - [ ] G5BE-01 [L S C] *(If Backend)* `docs/openapi.json` declares `3.x` spec version and >= 1 route under `paths`.
@@ -174,6 +180,7 @@ Write evidence after the dash: `— Evidence: docs/SRS.md#fr`.
 - [ ] G9-05 [S C] Secret and certificate rotation scheduled.
 - [ ] G9-06 [C] Periodic DR drills and access reviews conducted.
 - [ ] G9-07 [S C] Costs monitored within budget.
+- [ ] G9-08 [S C] Every runtime error goes through `mes errors` into a fix task and PR draft before it is closed.
 
 ## G10 — Improvement
 - [ ] G10-01 [S C] User feedback collected and analyzed.
