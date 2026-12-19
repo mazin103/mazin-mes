@@ -46,7 +46,16 @@ mkdir -p "$HOME/.local/share" && curl -fsSL "https://github.com/mazin103/mazin-m
 - **macOS / Linux:** `bash install.sh`
 - **عبر Python محلياً:** `pipx install .` أو `pip install -e .` (يوفّر `mes`، `mazin-mes`، `mes-init`، `mes-validate`).
 
-### 3) الاستخدام خلال 30 ثانية
+### ٣) أسرع بداية: خمسة ملفات (`--minimal`)
+
+```bash
+mes init ./my-app --minimal --lang ar
+mes validate --root ./my-app
+```
+
+يكتب فقط `AGENTS.md` و`docs/GUARDRAILS.md` و`.github/workflows/mes-review.yml` و`mes.config.yml` وسطر `.mes-artifacts/` في `.gitignore`، ويعدّي التحقق من أول مرة. والترقية لاحقاً (`mes init ./my-app --profile standard`) تضيف المجموعة الكاملة بجانبها دون حذف أي منها.
+
+### ٤) الاستخدام خلال 30 ثانية
 ```bash
 # تهيئة ذكية تلقائية (بالعربية أو الإنجليزية --lang en) مع مزامنة الوكلاء وبناء السياق
 mes init ./my-app --name "My App" --profile standard --lang ar --auto
@@ -93,6 +102,7 @@ mes agent cleanup ./my-app --all
 ## كيف تختار الـ Profile
 | Profile | متى | مثال |
 |---|---|---|
+| **Minimal** | أول خمس دقائق في أي مشروع: قواعد الوكيل والضوابط وفحص طلبات الدمج | ٥ ملفات بلا بوابات — مدخل لا مستوى تسليم؛ ارقِ قبل أي مستخدم حقيقي |
 | **Lite** | تجربة/سكربت/أداة شخصية بلا بيانات حساسة | محوّل ملفات لمطوّر واحد |
 | **Standard** | منتج له مستخدمون حقيقيون | متجر صغير، SaaS داخلي |
 | **Critical** | مال/صحة/هوية/بيانات شخصية واسعة/تنظيم | بوابة مدفوعات، تطبيق مالي |

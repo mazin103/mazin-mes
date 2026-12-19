@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from mes_cli import __version__, enterprise, spec_ops, v35_ops, validate as mes_validate
+from mes_cli import __version__, enterprise, minimal_init, spec_ops, v35_ops, validate as mes_validate
 from mes_cli.resources import configure_utf8, resolve_mes_home
 
 IGNORE = {
@@ -66,7 +66,7 @@ INIT_EXCLUDED_DIRS = {
     "tests", "mes_cli", "antigravity-plugin", "cli-wrappers", "locales", "skills", "starter",
 }
 
-PROFILES = ("lite", "standard", "critical")
+PROFILES = ("minimal", "lite", "standard", "critical")
 MODES = ("new", "existing", "feature", "bugfix", "refactor", "audit")
 LANGS = ("ar", "en", "bilingual")
 
@@ -304,14 +304,19 @@ def init_project(
     mode: str = "new",
     lang: str = "ar",
     src: Path | None = None,
+    minimal: bool = False,
 ) -> dict[str, Any]:
     """Scaffold MES non-destructively into target using Arabic starter or English locale."""
+    if minimal:
+        profile = minimal_init.PROFILE
     if profile not in PROFILES:
         raise SystemExit(f"Invalid profile: {profile}")
     if mode not in MODES:
         raise SystemExit(f"Invalid mode: {mode}")
     if lang not in LANGS:
         raise SystemExit(f"Invalid language: {lang}")
+    if profile == minimal_init.PROFILE:
+        return minimal_init.init_minimal(target, name=name, mode=mode, lang=lang)
 
     src_resolved = (src or resolve_mes_home()).resolve()
     target_resolved = target.expanduser().resolve()
@@ -715,6 +720,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("path", type=Path)
     a.add_argument("--name", default=None, help="Project name")
     a.add_argument("--profile", default="standard", choices=PROFILES)
+    a.add_argument("--minimal", action="store_true", help="Five-file setup (same as --profile minimal)")
     a.add_argument("--mode", default="new", choices=MODES)
     a.add_argument("--lang", default="ar", choices=LANGS)
     a.add_argument("--auto", action="store_true", help="Auto-detect existing project mode, sync adapters, and generate context")
@@ -863,7 +869,14 @@ def main(argv: list[str] | None = None) -> int:
             has_files = any(True for _ in files_under(args.path))
             if has_files and chosen_mode == "new":
                 chosen_mode = "existing"
-        res = init_project(args.path, name=args.name, profile=args.profile, mode=chosen_mode, lang=args.lang)
+        res = init_project(args.path, name=args.name, profile=args.profile, mode=chosen_mode, lang=args.lang, minimal=args.minimal)
+        if res.get("minimal"):
+            print(
+                f"Minimal setup: {res['copied']} files created, {res['updated']} updated, {res['skipped']} skipped. "
+                f"Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}"
+            )
+            print("Next: run mes validate --root . — add the full standard later with: mes init . --profile standard")
+            return 0
         print(f"Initialized {res['copied']} files (skipped {res['skipped']}). Profile={res['profile']} Mode={res['mode']} Lang={res['lang']}")
         if args.auto:
             spec_ops.sync_agents(args.path, force=False)

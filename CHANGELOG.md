@@ -2,6 +2,11 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/). ترتيب زمني عكسي.
 
+## [Unreleased]
+### Added
+- **وضع تهيئة مصغّر `mes init --minimal` (أو `--profile minimal`):** كان `mes init` ينسخ نحو ١٢٢ ملفاً حتى في Lite، وهو أكبر عائق تبنٍّ. الوضع الجديد يكتب خمسة ملفات فقط: `AGENTS.md` قصير (أو مقطع يُضاف لملف موجود دون المساس بمحتواه)، `docs/GUARDRAILS.md` مختصر، `.github/workflows/mes-review.yml` يشغّل `mes validate` على كل طلب دمج، `mes.config.yml` ببروفايل `minimal`، وسطر `.mes-artifacts/` في `.gitignore`. لا قوالب ولا بوابات ولا workflows إصدار أو نشر، ويعدّي `mes validate --strict` من أول مرة.
+- **بروفايل `minimal` في المحقّق:** يقبل الملفات الثلاثة الأساسية فقط (`AGENTS.md`، `docs/GUARDRAILS.md`، `mes.config.yml`) بدل تسعة، ويرفض تسجيل أي بوابة (`current_gate` غير `none`) حتى تُرقّى التهيئة — فالمصغّر مدخل لا مستوى تسليم. الوضع الافتراضي `mes init` لم يتغيّر.
+
 ## [3.6.3] - 2026-12-07
 ### Changed
 - **نشر PyPI عبر الـworkflow:** نسخة 3.6.2 اترفعت بـ`twine` من جهاز محلي، فصفحة PyPI عرضت تحذير «Loss of provenance» لأن الحزمة مفيهاش إثبات إنها اتبنت من الريبو. 3.6.3 اتنشرت من `.github/workflows/release-pypi.yml` بـTrusted Publishing، فالحزمة بقت موقّعة بـattestation والتحذير اترفع. مفيش أي تغيير في الكود ولا في السلوك.

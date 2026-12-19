@@ -63,6 +63,15 @@ python scripts/mes.py --help
 
 ## 30-Second Quick Start
 
+### Fastest start: five files (`--minimal`)
+
+```bash
+mes init ./my-app --minimal --lang en
+mes validate --root ./my-app
+```
+
+That writes only `AGENTS.md`, `docs/GUARDRAILS.md`, `.github/workflows/mes-review.yml`, `mes.config.yml`, and the `.mes-artifacts/` line in `.gitignore`, and it validates clean on the first run. Raising the profile later (`mes init ./my-app --profile standard`) adds the full set next to those files without deleting them.
+
 ```bash
 # 1. Auto-initialize MES with full English edition (--lang en) and sync agent adapters
 mes init ./my-app --name "My App" --profile standard --lang en --auto
@@ -130,6 +139,7 @@ mes portfolio ./services --discover
 
 | Profile | When to Use | Scope |
 |---|---|---|
+| **Minimal** | First five minutes on any project: agent rules, guardrails, PR validation | 5 files, no gates — an on-ramp, not a delivery level; raise it before real users |
 | **Lite** | Prototypes, personal tools, scripts without sensitive data | Streamlined gates, lightweight docs, critical-path tests |
 | **Standard** | Production apps with real users (default) | Full `G0–G10` (17 gates), adaptive `test-plan.json`, traceability matrix, CI validation |
 | **Critical** | Finance, healthcare, identity, large-scale PII, regulated systems | Threat modeling, DPIA, DR drills, independent audit |
